@@ -1,0 +1,3723 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ABISPEED GAME</title>
+    <!-- Memuat Tailwind CSS untuk UI modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Three.js untuk grafis 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Memuat Tone.js untuk efek suara tanpa URL eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Memuat Font Fredoka & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+        }
+        .font-roblox {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Gaya Tombol Bergaya PlayStation 5 Modern */
+        .rblx-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 14px rgba(0, 112, 204, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .rblx-btn:active {
+            transform: translateY(2px) scale(0.99);
+            box-shadow: 0 2px 6px rgba(0, 112, 204, 0.25);
+        }
+        .rblx-glass {
+            background: rgba(12, 18, 34, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .ps5-glow {
+            box-shadow: 0 0 26px rgba(0, 112, 204, 0.55), 0 0 48px rgba(236, 72, 153, 0.25);
+        }
+        /* Animasi melayang untuk UI */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-slow {
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+        /* Joystick Mobile */
+        #joystick-zone {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(12, 18, 34, 0.55);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            backdrop-filter: blur(6px);
+        }
+        #joystick-knob {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffffff 0%, #bae6fd 100%);
+            box-shadow: 0 4px 12px rgba(0, 112, 204, 0.6);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Utama Canvas 3D -->
+    <div id="game-container" class="relative w-full h-full"></div>
+
+    <!-- Layar Pembuka ABISPEED v1 & Animasi Loading (PS5 + GTA 6 Vibe) -->
+    <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#050811] via-[#0b1936] to-[#2a0929] text-white transition-opacity duration-500">
+        <div class="max-w-sm w-full text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#0070cc] via-sky-400 to-fuchsia-500 flex items-center justify-center ps5-glow border border-white/40 animate-pulse-slow">
+                <span class="font-roblox text-2xl font-bold text-white">PS5</span>
+            </div>
+            <h1 class="font-roblox text-4xl font-bold tracking-wide text-white">
+                ABISPEED <span class="text-sky-400">v1</span>
+            </h1>
+            <p class="text-xs text-sky-200/80 mt-1 mb-6">
+                PS5 EDITION • VICE CITY GTA 6 PARKOUR
+            </p>
+
+            <!-- Progress Bar Loading -->
+            <div class="w-full h-3 rounded-full bg-white/15 overflow-hidden border border-sky-300/30 p-0.5">
+                <div id="splash-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-[#0070cc] via-cyan-300 to-fuchsia-500 transition-all duration-150"></div>
+            </div>
+            <div id="splash-progress-text" class="font-roblox text-xs text-sky-300 mt-2">
+                0%
+            </div>
+        </div>
+    </div>
+
+    <!-- Layar Welcome Judul Game (ABISPEED GAME - PS5 & GTA 6) -->
+    <div id="modal-welcome" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md hidden">
+        <div class="rblx-glass max-w-md w-full rounded-3xl p-6 sm:p-8 text-center text-white ps5-glow border border-sky-400/40">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-300/40 text-sky-300 font-roblox text-xs font-bold mb-3">
+                PLAYSTATION 5 • GTA 6 EDITION
+            </div>
+            <h1 class="font-roblox text-4xl sm:text-5xl font-bold tracking-wide text-white mb-2">
+                ABISPEED <span class="bg-gradient-to-r from-sky-400 to-fuchsia-400 bg-clip-text text-transparent">GAME</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6">
+                Jelajahi atap gedung & neon Vice City ala GTA 6 di antarmuka PS5, lalu buka balap motor modifan!
+            </p>
+
+            <button type="button" id="btn-welcome-enter" class="rblx-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0070cc] via-sky-500 to-fuchsia-600 hover:brightness-110 text-white font-roblox font-bold text-base sm:text-lg tracking-wide cursor-pointer">
+                🎮 MASUK KE PS5 • ABISPEED GAME
+            </button>
+        </div>
+    </div>
+
+    <!-- HUD Top Bar Bergaya PlayStation 5 -->
+    <div id="hud-topbar" class="fixed top-0 left-0 right-0 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-20 hidden">
+        <!-- Kiri: Profil Ninja, Menu, Toko & Reset Karakter -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <!-- Badge Username Pemain di HUD -->
+            <div class="rblx-glass px-3 py-2 rounded-xl flex items-center gap-2 text-white shadow-lg border border-red-500/30">
+                <div class="w-6 h-6 rounded-full bg-red-600/30 border border-red-500 flex items-center justify-center text-xs shadow-inner">
+                    👁️
+                </div>
+                <span id="hud-username" class="font-roblox font-bold text-xs sm:text-sm text-red-300 max-w-[95px] sm:max-w-[140px] truncate">
+                    SasukeUchiha
+                </span>
+            </div>
+
+            <button id="btn-menu" class="rblx-glass hover:bg-neutral-800 text-white p-2.5 sm:px-3 sm:py-2 rounded-xl flex items-center gap-1.5 font-semibold text-xs sm:text-sm shadow-lg transition">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M4 4h16v16H4V4zm4 4v8h8V8H8z"/>
+                </svg>
+                <span class="hidden md:inline">Menu</span>
+            </button>
+
+            <button id="btn-hud-shop" class="rblx-glass hover:bg-amber-600/80 text-amber-300 border border-amber-400/30 p-2.5 sm:px-3 sm:py-2 rounded-xl flex items-center gap-1.5 font-semibold text-xs sm:text-sm shadow-lg transition" title="Toko Upgrade Motor">
+                <span>🔧</span>
+                <span class="hidden sm:inline">Bengkel</span>
+            </button>
+
+            <button id="btn-reset" class="rblx-glass hover:bg-red-600/80 text-white p-2.5 sm:px-3 sm:py-2 rounded-xl flex items-center gap-1.5 font-semibold text-xs sm:text-sm shadow-lg transition" title="Reset Posisi (R)">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-red-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span class="hidden md:inline">Reset</span>
+            </button>
+
+            <button id="btn-sound" class="rblx-glass hover:bg-neutral-800 text-white p-2.5 rounded-xl flex items-center justify-center shadow-lg transition" title="Suara">
+                <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 text-neutral-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Kanan: Leaderboard / Statistik Pemain (Beradaptasi antara Mode Obby & Mode Balap) -->
+        <div class="rblx-glass px-3 sm:px-4 py-2 rounded-xl flex items-center gap-3 sm:gap-5 text-white shadow-lg pointer-events-auto">
+            <!-- Stage / Posisi Balap -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div id="hud-icon-stage" class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-xs">
+                    🚩
+                </div>
+                <div>
+                    <div id="hud-label-stage" class="text-[10px] uppercase tracking-wider text-neutral-400 font-bold">Tahap</div>
+                    <div id="hud-stage" class="font-roblox font-bold text-xs sm:text-base leading-none text-emerald-400">1 / 5</div>
+                </div>
+            </div>
+
+            <!-- Saldo Koin Emas -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 font-bold text-xs">
+                    🪙
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-neutral-400 font-bold">Koin</div>
+                    <div id="hud-coins" class="font-roblox font-bold text-xs sm:text-base leading-none text-amber-400">0</div>
+                </div>
+            </div>
+
+            <!-- Timer / Speedometer -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div id="hud-icon-timer" class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-xs">
+                    ⏱️
+                </div>
+                <div>
+                    <div id="hud-label-timer" class="text-[10px] uppercase tracking-wider text-neutral-400 font-bold">Waktu</div>
+                    <div id="hud-timer" class="font-roblox font-bold text-xs sm:text-base leading-none text-sky-400">00:00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banner Hitung Mundur Balapan (3, 2, 1, GAS!) -->
+    <div id="race-countdown" class="fixed inset-0 z-30 pointer-events-none flex items-center justify-center hidden">
+        <div id="race-countdown-text" class="font-roblox text-7xl sm:text-8xl font-bold text-amber-400 drop-shadow-[0_6px_0_rgba(0,0,0,0.85)]">
+            3
+        </div>
+    </div>
+
+    <!-- Banner Notifikasi Singkat (Toast) -->
+    <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 -translate-y-4 transition-all duration-300">
+        <div id="toast-content" class="rblx-glass px-5 py-2.5 rounded-full text-white font-roblox font-semibold text-sm sm:text-base shadow-xl border border-white/20 whitespace-nowrap">
+            🚩 Checkpoint Tercapai!
+        </div>
+    </div>
+
+    <!-- Kontrol Sentuh Mobile (Joystick Kiri & Tombol Lompat/Gas Kanan) -->
+    <div id="mobile-controls" class="fixed bottom-6 left-0 right-0 px-6 flex items-end justify-between pointer-events-none z-20 hidden">
+        <div id="joystick-zone" class="pointer-events-auto">
+            <div id="joystick-knob"></div>
+        </div>
+
+        <button id="btn-mobile-jump" class="pointer-events-auto w-20 h-20 rounded-full bg-red-600/80 active:bg-red-500 border-4 border-white/50 text-white font-roblox font-bold text-sm shadow-2xl flex flex-col items-center justify-center backdrop-blur-sm">
+            <span id="mobile-action-icon" class="text-xl leading-none">⬆️</span>
+            <span id="mobile-action-label">LOMPAT</span>
+        </button>
+    </div>
+
+    <!-- Layar Mulai & Pemilihan Mode (Start Screen Modal) -->
+    <div id="modal-start" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div class="rblx-glass max-w-lg w-full rounded-3xl p-5 sm:p-7 text-center text-white shadow-2xl border border-red-500/30 my-auto">
+            <!-- Header Logo & Saldo Koin -->
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-neutral-900 flex items-center justify-center shadow-lg border border-red-400/50">
+                        <div class="w-5 h-5 rounded-full bg-red-600 border-2 border-black flex items-center justify-center">
+                            <div class="w-1.5 h-1.5 rounded-full bg-black"></div>
+                        </div>
+                    </div>
+                    <div class="text-left">
+                        <h1 class="font-roblox text-xl sm:text-2xl font-bold leading-none text-white">
+                            ABISPEED <span class="text-red-500">GAME</span>
+                        </h1>
+                        <span class="text-[11px] text-neutral-400">Obby Parkour & Balap Motor Modif</span>
+                    </div>
+                </div>
+
+                <!-- Badge Saldo Koin -->
+                <div class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center gap-1.5">
+                    <span>🪙</span>
+                    <span id="menu-coin-balance" class="font-roblox font-bold text-amber-300 text-sm">0</span>
+                </div>
+            </div>
+
+        <!-- Input Username Karakter -->
+            <div class="mb-4 text-left">
+                <label for="input-username" class="block text-[11px] font-bold uppercase tracking-wider text-neutral-300 mb-1 ml-1">
+                    Username Karakter Ninja
+                </label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="input-username" 
+                        maxlength="18"
+                        placeholder="Masukkan username ninja..." 
+                        class="w-full px-4 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 focus:border-red-500 focus:outline-none text-white font-roblox font-semibold text-sm sm:text-base placeholder-neutral-500 transition"
+                    />
+                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] text-neutral-400 font-semibold">
+                        UCHIHA
+                    </span>
+                </div>
+            </div>
+
+            <!-- Pilihan Mode Permainan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-left">
+                <!-- Kartu Mode 1: GTA 6 Misi & Pertarungan -->
+                <div class="bg-black/45 border border-fuchsia-500/40 rounded-2xl p-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-fuchsia-400">Mode 1 • GTA 6</span>
+                            <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">MISI & SKILL</span>
+                        </div>
+                        <h3 class="font-roblox font-bold text-lg text-white mb-1">🌆 GTA 6 Vice City</h3>
+                        <p class="text-[11px] text-neutral-300 leading-relaxed mb-3">
+                            Selesaikan misi jalanan GTA 6, habisi musuh pakai serangan & skill (<b>F</b>: Chidori / Rasengan) lalu buka balap!
+                        </p>
+                    </div>
+                    <button id="btn-play" class="rblx-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0070cc] to-fuchsia-600 hover:brightness-110 text-white font-roblox font-bold text-sm tracking-wide cursor-pointer">
+                        ▶ MULAI MISI GTA 6
+                    </button>
+                </div>
+
+                <!-- Kartu Mode 2: Balap Motor Modifan (Terkunci sebelum Misi GTA 6 selesai) -->
+                <div id="card-race-mode" class="bg-black/40 border border-neutral-600/60 rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-amber-400">Mode 2</span>
+                            <span id="badge-race-lock" class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold">
+                                🔒 TERKUNCI
+                            </span>
+                        </div>
+                        <h3 class="font-roblox font-bold text-lg text-white mb-1">🏍️ Balap Motor Modif</h3>
+                        <p id="desc-race-lock" class="text-[11px] text-neutral-300 leading-relaxed mb-3">
+                            Tamatkan <b>Misi GTA 6</b> terlebih dahulu untuk membuka balapan Aerox, Vario & Mio lawan Naruto!
+                        </p>
+                    </div>
+                    <button id="btn-open-race" class="rblx-btn w-full py-2.5 rounded-xl bg-neutral-700 text-neutral-300 font-roblox font-bold text-sm tracking-wide cursor-pointer flex items-center justify-center gap-1.5">
+                        <span id="icon-race-btn">🔒</span>
+                        <span id="text-race-btn">SELESAIKAN MISI</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tombol Buka Bengkel Upgrade Motor -->
+            <button id="btn-open-shop" class="rblx-btn w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-neutral-950 font-roblox font-bold text-sm sm:text-base tracking-wide cursor-pointer flex items-center justify-center gap-2 shadow-lg">
+                <span>🔧</span>
+                <span>BENGKEL MODIF & UPGRADE MOTOR</span>
+            </button>
+
+            <!-- Tombol Buka Toko Karakter & Kemampuan -->
+            <button id="btn-open-chars" class="rblx-btn mt-2.5 w-full py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-roblox font-bold text-sm sm:text-base tracking-wide cursor-pointer flex items-center justify-center gap-2 shadow-lg border border-purple-300/30">
+                <span>🦸</span>
+                <span>TOKO KARAKTER & SKILL (GOKU, GOJO, MIKEY...)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Toko Karakter & Kemampuan Khusus -->
+    <div id="modal-characters" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md hidden overflow-y-auto">
+        <div class="rblx-glass max-w-2xl w-full rounded-3xl p-5 sm:p-7 text-white shadow-2xl border border-purple-400/40 my-auto">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                <div>
+                    <h2 class="font-roblox text-2xl sm:text-3xl font-bold text-purple-300 leading-none">
+                        🦸 TOKO KARAKTER & KEMAMPUAN
+                    </h2>
+                    <p class="text-xs text-neutral-300 mt-1">Beli karakter pakai koin & aktifkan kemampuan khusus mereka di Obby & Balapan!</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center gap-1.5">
+                        <span>🪙</span>
+                        <span id="char-coin-balance" class="font-roblox font-bold text-amber-300 text-base">0</span>
+                    </div>
+                    <button id="btn-close-chars" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-red-500/80 text-white font-bold flex items-center justify-center transition cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div id="character-shop-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+                <!-- Diisi otomatis via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pilih Motor & Toko Upgrade (Garage & Shop Modal) -->
+    <div id="modal-garage" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md hidden overflow-y-auto">
+        <div class="rblx-glass max-w-2xl w-full rounded-3xl p-5 sm:p-7 text-white shadow-2xl border border-amber-400/40 my-auto">
+            <!-- Header Bengkel -->
+            <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                <div>
+                    <h2 class="font-roblox text-2xl sm:text-3xl font-bold text-amber-300 leading-none">
+                        🏍️ GARASI & BENGKEL MODIF
+                    </h2>
+                    <p class="text-xs text-neutral-300 mt-1">Pilih motor matic andalanmu & upgrade kecepatannya pakai koin Obby!</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center gap-1.5">
+                        <span>🪙</span>
+                        <span id="garage-coin-balance" class="font-roblox font-bold text-amber-300 text-base">0</span>
+                    </div>
+                    <button id="btn-close-garage" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-red-500/80 text-white font-bold flex items-center justify-center transition cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. Pilih Tipe Motor (Aerox, Vario, Mio) -->
+            <div class="mb-5">
+                <div class="text-xs font-bold uppercase tracking-wider text-neutral-300 mb-2">1. Pilih Motor Modifan Kamu</div>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3" id="bike-selector-grid">
+                    <!-- Kartu Aerox -->
+                    <button data-bike="aerox" class="bike-card text-left p-3 rounded-2xl bg-black/45 border-2 border-sky-400 transition cursor-pointer">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-lg">🔵</span>
+                            <span class="bike-selected-tag text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-neutral-950">DIPILIH</span>
+                        </div>
+                        <div class="font-roblox font-bold text-sm sm:text-base text-white">AEROX 155</div>
+                        <div class="text-[10px] text-sky-300 font-semibold">Maxi Sport Modif</div>
+                        <div class="text-[10px] text-neutral-400 mt-1">Top Speed Tinggi</div>
+                    </button>
+
+                    <!-- Kartu Vario -->
+                    <button data-bike="vario" class="bike-card text-left p-3 rounded-2xl bg-black/45 border-2 border-white/15 hover:border-red-400/60 transition cursor-pointer">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-lg">🔴</span>
+                            <span class="bike-selected-tag hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500 text-white">DIPILIH</span>
+                        </div>
+                        <div class="font-roblox font-bold text-sm sm:text-base text-white">VARIO 160</div>
+                        <div class="text-[10px] text-red-300 font-semibold">Proper Thailook</div>
+                        <div class="text-[10px] text-neutral-400 mt-1">Seimbang & Stabil</div>
+                    </button>
+
+                    <!-- Kartu Mio -->
+                    <button data-bike="mio" class="bike-card text-left p-3 rounded-2xl bg-black/45 border-2 border-white/15 hover:border-yellow-400/60 transition cursor-pointer">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-lg">🟡</span>
+                            <span class="bike-selected-tag hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-400 text-neutral-950">DIPILIH</span>
+                        </div>
+                        <div class="font-roblox font-bold text-sm sm:text-base text-white">MIO M3</div>
+                        <div class="text-[10px] text-yellow-300 font-semibold">Road Race Drag</div>
+                        <div class="text-[10px] text-neutral-400 mt-1">Akselerasi Gesit</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Upgrade Parts Motor (Atur Speed Motor) -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-neutral-300">2. Toko Upgrade Speed Motor</span>
+                    <span id="garage-total-speed" class="text-xs font-roblox font-bold text-emerald-400">Kecepatan: 120 KM/H</span>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- Upgrade 1: Bore Up Mesin -->
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-roblox font-bold text-sm text-white flex items-center gap-2">
+                                <span>⚙️ Paket Bore Up Mesin</span>
+                                <span id="lvl-engine" class="text-xs px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300">Lv. 1 / 5</span>
+                            </div>
+                            <div class="text-[11px] text-neutral-400">Meningkatkan Top Speed maksimal motor secara drastis</div>
+                        </div>
+                        <button id="btn-upg-engine" class="rblx-btn px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-roblox font-bold text-xs whitespace-nowrap cursor-pointer">
+                            🪙 5 UPGRADE
+                        </button>
+                    </div>
+
+                    <!-- Upgrade 2: Kirian CVT & Roller -->
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-roblox font-bold text-sm text-white flex items-center gap-2">
+                                <span>⚡ Kirian CVT & Roller Racing</span>
+                                <span id="lvl-accel" class="text-xs px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">Lv. 1 / 5</span>
+                            </div>
+                            <div class="text-[11px] text-neutral-400">Tarikan awal jauh lebih cepat saat start balapan</div>
+                        </div>
+                        <button id="btn-upg-accel" class="rblx-btn px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-roblox font-bold text-xs whitespace-nowrap cursor-pointer">
+                            🪙 5 UPGRADE
+                        </button>
+                    </div>
+
+                    <!-- Upgrade 3: Knalpot Racing & Velg Ringan -->
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-roblox font-bold text-sm text-white flex items-center gap-2">
+                                <span>🔥 Knalpot Racing & Ban Soft</span>
+                                <span id="lvl-nitro" class="text-xs px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300">Lv. 1 / 5</span>
+                            </div>
+                            <div class="text-[11px] text-neutral-400">Menambah dorongan kecepatan puncak & handling tikungan</div>
+                        </div>
+                        <button id="btn-upg-nitro" class="rblx-btn px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-roblox font-bold text-xs whitespace-nowrap cursor-pointer">
+                            🪙 5 UPGRADE
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Bawah Garasi -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="btn-garage-back-obby" class="rblx-btn flex-1 py-3 rounded-xl bg-neutral-700 hover:bg-neutral-600 text-white font-roblox font-bold text-sm cursor-pointer">
+                    🔫 CARI KOIN DI MISI GTA 6
+                </button>
+                <button id="btn-start-race-from-garage" class="rblx-btn flex-1 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-roblox font-bold text-sm cursor-pointer">
+                    🏁 GAS BALAPAN LAWAN NARUTO!
+                </button>
+            </div>
+
+            <!-- Bar Aksi Gaya Berkendara: Standing (E) & Tiduran Superman (Q/Shift) -->
+            <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-300">
+                <span>🏍️ <b>Standing (Wheelie):</b> Tekan <kbd class="px-1.5 py-0.5 rounded bg-white/15 font-bold text-amber-300">E</kbd> saat balap</span>
+                <span>🦸 <b>Tiduran Superman:</b> Tekan <kbd class="px-1.5 py-0.5 rounded bg-white/15 font-bold text-sky-300">Q</kbd> atau <kbd class="px-1.5 py-0.5 rounded bg-white/15 font-bold text-sky-300">Shift</kbd> saat ngebut</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layar Kemenangan Obby (Victory Screen Modal) -->
+    <div id="modal-win" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md hidden">
+        <div class="rblx-glass max-w-md w-full rounded-3xl p-6 sm:p-8 text-center text-white shadow-2xl border border-amber-400/40">
+            <div class="text-5xl mb-2">🏆</div>
+            <div id="win-username" class="inline-block px-3.5 py-1 rounded-full bg-red-600/30 border border-red-400/40 text-red-300 font-roblox font-bold text-sm mb-2">
+                SasukeUchiha
+            </div>
+            <h2 class="font-roblox text-3xl sm:text-4xl font-bold text-amber-300 mb-2">
+                OBBY SELESAI!
+            </h2>
+            <p class="text-neutral-300 text-xs sm:text-sm mb-5">
+                Selamat! Semua target misi GTA 6 berhasil ditumbangkan & <b>Mode Balap Motor Modif</b> sudah terbuka!
+            </p>
+
+            <!-- Ringkasan Skor -->
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="bg-black/35 rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-[11px] text-neutral-400 uppercase font-bold mb-1">Waktu Obby</div>
+                    <div id="win-time" class="font-roblox text-xl font-bold text-sky-400">00:00</div>
+                </div>
+                <div class="bg-black/35 rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-[11px] text-neutral-400 uppercase font-bold mb-1">Total Saldo Koin</div>
+                    <div id="win-coins" class="font-roblox text-xl font-bold text-amber-400">0 🪙</div>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btn-win-to-race" class="rblx-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-roblox font-bold text-base tracking-wide cursor-pointer shadow-lg">
+                    🏍️ LANJUT KE BALAP MOTOR MODIF!
+                </button>
+                <button id="btn-replay" class="rblx-btn w-full py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-roblox font-bold text-sm tracking-wide cursor-pointer">
+                    🔄 MAIN OBBY LAGI (KUMPULKAN KOIN)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layar Hasil Balapan Motor (Race Result Modal) -->
+    <div id="modal-race-result" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65 backdrop-blur-md hidden">
+        <div class="rblx-glass max-w-md w-full rounded-3xl p-6 sm:p-8 text-center text-white shadow-2xl border border-sky-400/40">
+            <div id="race-result-icon" class="text-5xl mb-2">🥇</div>
+            <h2 id="race-result-title" class="font-roblox text-3xl sm:text-4xl font-bold text-amber-300 mb-1">
+                JUARA 1!
+            </h2>
+            <p id="race-result-desc" class="text-neutral-300 text-xs sm:text-sm mb-5">
+                Sasuke dengan Aerox 155 Modif berhasil mengasapi Naruto!
+            </p>
+
+            <div class="bg-black/40 rounded-2xl p-4 mb-5 border border-white/10 space-y-2 text-xs sm:text-sm">
+                <div class="flex justify-between">
+                    <span class="text-neutral-400">Motor Kamu:</span>
+                    <span id="race-res-player-bike" class="font-bold text-sky-300">Aerox 155</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-neutral-400">Motor Lawan (Naruto):</span>
+                    <span id="race-res-ai-bike" class="font-bold text-orange-300">Vario 160</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-neutral-400">Hadiah Balapan:</span>
+                    <span id="race-res-reward" class="font-bold text-amber-400">+15 🪙</span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btn-race-again" class="rblx-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-roblox font-bold text-base cursor-pointer">
+                    🏁 BALAP LAGI (LAWAN MOTOR RANDOM)
+                </button>
+                <button id="btn-race-to-garage" class="rblx-btn w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-neutral-950 font-roblox font-bold text-sm cursor-pointer">
+                    🔧 BUKA BENGKEL UPGRADE
+                </button>
+                <button id="btn-race-to-menu" class="rblx-btn w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-neutral-300 font-roblox font-bold text-xs cursor-pointer">
+                    🏠 KEMBALI KE MENU UTAMA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * ROBLOX OBBY 3D & BALAP MOTOR MODIF - GAME ENGINE UTAMA
+         * Dibangun menggunakan Three.js dan Tone.js
+         * ============================================================================
+         */
+
+        // --- 1. SISTEM AUDIO SINTESIS (TONE.JS) ---
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.initialized = false;
+                this.synth = null;
+                this.bgmSynth = null;
+                this.bgmLoop = null;
+                this.bgmStep = 0;
+                this.exhaustOsc = null;
+                this.exhaustFilter = null;
+                this.exhaustGain = null;
+                this.lastExhaustTick = 0;
+            }
+
+            async init() {
+                if (this.initialized) {
+                    this.startBgm();
+                    return;
+                }
+                try {
+                    await Tone.start();
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    this.synth.volume.value = -8;
+
+                    // Backsound lagu instrumental ceria & berenergi (tanpa URL eksternal)
+                    this.bgmSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sawtooth" },
+                        envelope: { attack: 0.02, decay: 0.12, sustain: 0.2, release: 0.25 }
+                    }).toDestination();
+                    const bgmFilter = new Tone.Filter({ type: "lowpass", frequency: 1200 }).toDestination();
+                    this.bgmSynth.connect(bgmFilter);
+                    this.bgmSynth.volume.value = -20;
+
+                    const melodyNotes = [
+                        "C4", "E4", "G4", "C5", "B4", "G4", "E4", "G4",
+                        "A3", "C4", "E4", "A4", "G4", "E4", "D4", "E4",
+                        "F3", "A3", "C4", "F4", "E4", "C4", "A3", "C4",
+                        "G3", "B3", "D4", "G4", "F4", "D4", "B3", "D4"
+                    ];
+                    const bassNotes = ["C3", "A2", "F2", "G2"];
+
+                    this.bgmLoop = new Tone.Loop((time) => {
+                        if (!this.enabled) return;
+                        const note = melodyNotes[this.bgmStep % melodyNotes.length];
+                        this.bgmSynth.triggerAttackRelease(note, "16n", time);
+                        if (this.bgmStep % 8 === 0) {
+                            const bass = bassNotes[Math.floor(this.bgmStep / 8) % bassNotes.length];
+                            this.bgmSynth.triggerAttackRelease(bass, "2n", time);
+                        }
+                        this.bgmStep++;
+                    }, "8n");
+
+                    Tone.Transport.bpm.value = 128;
+                    Tone.Transport.start();
+                    this.bgmLoop.start(0);
+
+                    // Mesin Knalpot Racing Sangar (Sawtooth + Lowpass Filter + Gain)
+                    this.exhaustFilter = new Tone.Filter({
+                        type: "lowpass",
+                        frequency: 260,
+                        Q: 4.5
+                    });
+                    this.exhaustGain = new Tone.Gain(0.0001);
+                    this.exhaustOsc = new Tone.Oscillator({
+                        type: "sawtooth",
+                        frequency: 58
+                    });
+                    this.exhaustOsc.connect(this.exhaustFilter);
+                    this.exhaustFilter.connect(this.exhaustGain);
+                    this.exhaustGain.toDestination();
+                    this.exhaustOsc.start();
+
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio init skipped:", e);
+                }
+            }
+
+            startBgm() {
+                if (this.initialized && Tone.Transport.state !== 'started') {
+                    Tone.Transport.start();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (!this.enabled) {
+                    this.updateExhaustSound(0, false, false, false);
+                }
+                return this.enabled;
+            }
+
+            playJump() {
+                if (!this.enabled || !this.initialized) return;
+                this.synth.triggerAttackRelease(["C4", "G4"], "16n");
+            }
+
+            playCoin() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("B5", "32n", now);
+                this.synth.triggerAttackRelease("E6", "16n", now + 0.05);
+            }
+
+            playCheckpoint() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("C5", "16n", now);
+                this.synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                this.synth.triggerAttackRelease("G5", "8n", now + 0.16);
+            }
+
+            playOof() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("G2", "16n", now);
+                this.synth.triggerAttackRelease("F2", "8n", now + 0.06);
+            }
+
+            playWin() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                const notes = ["C5", "E5", "G5", "C6", "G5", "C6"];
+                notes.forEach((n, idx) => {
+                    this.synth.triggerAttackRelease(n, "16n", now + idx * 0.1);
+                });
+            }
+
+            playSkill(freq = 440) {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease([freq, freq * 1.5], "16n", now);
+                this.synth.triggerAttackRelease([freq * 1.25, freq * 2], "8n", now + 0.06);
+            }
+
+            playHit() {
+                if (!this.enabled || !this.initialized) return;
+                this.synth.triggerAttackRelease(["G3", "C3"], "32n");
+            }
+
+            updateExhaustSound(speedRatio, isWheeling, isSuperman, active) {
+                if (!this.enabled || !this.initialized || !this.exhaustOsc || !this.exhaustGain || !this.exhaustFilter) {
+                    return;
+                }
+                const now = Tone.now();
+                if (!active) {
+                    this.exhaustGain.gain.setTargetAtTime(0.0001, now, 0.08);
+                    return;
+                }
+                const clamped = Math.max(0, Math.min(1.2, speedRatio));
+                const baseFreq = 54 + clamped * 115 + (isWheeling ? 18 : 0) + (isSuperman ? 12 : 0);
+                const filterFreq = 220 + clamped * 1450 + (isWheeling ? 320 : 0) + (isSuperman ? 240 : 0);
+                const gainVal = 0.04 + clamped * 0.09 + (isWheeling ? 0.025 : 0);
+
+                this.exhaustOsc.frequency.setTargetAtTime(baseFreq, now, 0.05);
+                this.exhaustFilter.frequency.setTargetAtTime(filterFreq, now, 0.06);
+                this.exhaustGain.gain.setTargetAtTime(gainVal, now, 0.06);
+                this.lastExhaustTick = now;
+            }
+        }
+
+        // Katalog Karakter yang Bisa Dibeli & Kemampuan / Skill Khususnya
+        const CHARACTER_ROSTER = {
+            sasuke: {
+                id: 'sasuke',
+                name: 'Sasuke Uchiha',
+                title: 'Sharingan Ninja',
+                price: 0,
+                badgeColor: 'text-red-300',
+                shirtColor: 0xf1f5f9,
+                hairColor: 0x11131a,
+                skinColor: 0xF7D7C4,
+                pantsColor: 0x1e222d,
+                accentColor: 0x7e22ce,
+                skillName: '⚡ Chidori (Petir Kilat)',
+                skillKey: 'F',
+                skillColor: 0x38bdf8,
+                abilityName: 'Chidori Strike + Sharingan Reflex',
+                abilityDesc: 'Tekan F untuk melepas Chidori kilat & lompat +12% + bonus motor.',
+                jumpMult: 1.12,
+                speedBonus: 1.5,
+                accelBonus: 1.5
+            },
+            naruto_sage: {
+                id: 'naruto_sage',
+                name: 'Naruto Uzumaki',
+                title: 'Hokage Ketujuh',
+                price: 15,
+                badgeColor: 'text-orange-300',
+                shirtColor: 0xf97316,
+                hairColor: 0xfacc15,
+                skinColor: 0xF5CBA7,
+                pantsColor: 0x1e293b,
+                accentColor: 0xdc2626,
+                skillName: '🌀 Rasengan (Bola Chakra)',
+                skillKey: 'F',
+                skillColor: 0x38bdf8,
+                abilityName: 'Rasengan Burst + Kurama Boost',
+                abilityDesc: 'Tekan F untuk meluncurkan bola Rasengan berputar + bonus motor.',
+                jumpMult: 1.14,
+                speedBonus: 4.5,
+                accelBonus: 4.0
+            },
+            goku: {
+                id: 'goku',
+                name: 'Son Goku (SSJ)',
+                title: 'Saiyan Legendaris',
+                price: 25,
+                badgeColor: 'text-amber-300',
+                shirtColor: 0xf97316,
+                hairColor: 0xfacc15,
+                skinColor: 0xF5CBA7,
+                pantsColor: 0x1d4ed8,
+                accentColor: 0x0284c7,
+                skillName: '🔥 Kamehameha',
+                skillKey: 'F',
+                skillColor: 0x00e5ff,
+                abilityName: 'Kamehameha Wave + Super Saiyan',
+                abilityDesc: 'Tekan F untuk menembakkan gelombang Kamehameha + top speed motor.',
+                jumpMult: 1.18,
+                speedBonus: 6.0,
+                accelBonus: 4.5
+            },
+            gojo: {
+                id: 'gojo',
+                name: 'Satoru Gojo',
+                title: 'Limitless Six Eyes',
+                price: 35,
+                badgeColor: 'text-sky-300',
+                shirtColor: 0x0f172a,
+                hairColor: 0xf8fafc,
+                skinColor: 0xFFE4D6,
+                pantsColor: 0x0f172a,
+                accentColor: 0x38bdf8,
+                skillName: '🔮 Hollow Purple',
+                skillKey: 'F',
+                skillColor: 0xc084fc,
+                abilityName: 'Hollow Purple + Infinity Slipstream',
+                abilityDesc: 'Tekan F untuk ledakan Hollow Purple area luas + lari & balap kencang.',
+                jumpMult: 1.15,
+                speedBonus: 5.0,
+                accelBonus: 3.5,
+                runSpeedMult: 1.25
+            },
+            mikey: {
+                id: 'mikey',
+                name: 'Manjiro Sano (Mikey)',
+                title: 'Toman Invincible',
+                price: 20,
+                badgeColor: 'text-rose-300',
+                shirtColor: 0x18181b,
+                hairColor: 0xfde047,
+                skinColor: 0xF7D7C4,
+                pantsColor: 0xf8fafc,
+                accentColor: 0xeab308,
+                skillName: '🦶 Tendangan Nuklir Mikey',
+                skillKey: 'F',
+                skillColor: 0xfacc15,
+                abilityName: 'Nuclear Kick + Drag Start',
+                abilityDesc: 'Tekan F untuk tendangan kilat jarak dekat & akselerasi motor gesit.',
+                jumpMult: 1.10,
+                speedBonus: 3.5,
+                accelBonus: 5.5
+            }
+        };
+
+        // Data Spesifikasi Motor Matic Modifan
+        const BIKE_SPECS = {
+            aerox: {
+                id: 'aerox',
+                name: 'Yamaha Aerox 155 Modif',
+                shortName: 'AEROX 155',
+                primaryColor: 0x0284c7, // Biru Racing
+                accentColor: 0x38bdf8,
+                rimColor: 0xfacc15,     // Velg Emas
+                baseTopSpeed: 34,
+                baseAccel: 18,
+                bodyWidth: 0.72,
+                bodyLength: 2.25
+            },
+            vario: {
+                id: 'vario',
+                name: 'Honda Vario 160 Proper',
+                shortName: 'VARIO 160',
+                primaryColor: 0xdc2626, // Merah Thailook
+                accentColor: 0xf87171,
+                rimColor: 0xf8fafc,     // Velg Putih
+                baseTopSpeed: 32,
+                baseAccel: 20,
+                bodyWidth: 0.64,
+                bodyLength: 2.15
+            },
+            mio: {
+                id: 'mio',
+                name: 'Yamaha Mio M3 Drag Race',
+                shortName: 'MIO M3',
+                primaryColor: 0xeab308, // Kuning Drag
+                accentColor: 0xfef08a,
+                rimColor: 0x22d3ee,     // Velg Cyan
+                baseTopSpeed: 30,
+                baseAccel: 23,
+                bodyWidth: 0.56,
+                bodyLength: 1.98
+            }
+        };
+
+        // Status permainan tersimpan
+        const gameState = {
+            username: "SasukeUchiha",
+            mode: "obby", // 'obby' atau 'race'
+            isPlaying: false,
+            isWon: false,
+            obbyCompleted: false, // Mengunci mode balap sampai Obby selesai
+            coins: 0,             // Saldo koin kumulatif dari Obby & Balapan
+            totalObbyCoins: 0,
+            currentStage: 1,
+            totalStages: 5,
+            elapsedTime: 0,
+            spawnPoint: new THREE.Vector3(0, 2, 0),
+            // Karakter & Toko Karakter
+            selectedCharacter: 'sasuke',
+            ownedCharacters: ['sasuke'],
+            // Data Garasi & Upgrade Motor
+            selectedBike: 'aerox',
+            upgrades: {
+                engine: 1, // Level 1 - 5
+                accel: 1,  // Level 1 - 5
+                nitro: 1   // Level 1 - 5
+            }
+        };
+
+        // Status Mode Balap Motor
+        const raceState = {
+            active: false,
+            countdown: 0,
+            finished: false,
+            trackLength: 360,
+            playerSpeed: 0,
+            playerX: -3.2,
+            playerZ: 0,
+            isWheeling: false,
+            wheelieAngle: 0,
+            isSuperman: false,
+            supermanBlend: 0,
+            aiSpeed: 0,
+            aiX: 3.2,
+            aiZ: 0,
+            aiBikeId: 'vario',
+            aiTargetMaxSpeed: 38,
+            aiAccel: 18,
+            playerBikeGroup: null,
+            aiBikeGroup: null,
+            crowdGroup: null,
+            raceObjects: []
+        };
+
+        // Status fisika & pergerakan pemain
+        const playerPhysics = {
+            position: new THREE.Vector3(0, 2, 0),
+            velocity: new THREE.Vector3(0, 0, 0),
+            speed: 14,
+            jumpForce: 19,
+            gravity: -48,
+            radius: 0.65,
+            height: 3.3,
+            isGrounded: false,
+            onMovingPlatform: null,
+            facingAngle: Math.PI,
+            walkCycle: 0
+        };
+
+        // Kontrol kamera orbit pihak ketiga
+        const cameraControl = {
+            yaw: 0,
+            pitch: 0.35,
+            distance: 13,
+            isDragging: false,
+            prevMouseX: 0,
+            prevMouseY: 0,
+            touchId: null
+        };
+
+        // Status input arah (keyboard & joystick)
+        const input = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            joyX: 0,
+            joyY: 0
+        };
+
+        // Daftar objek dunia 3D
+        let platforms = [];
+        let movingPlatforms = [];
+        let lavaBlocks = [];
+        let checkpoints = [];
+        let coinsList = [];
+        let confettiParticles = [];
+        let finishPad = null;
+        let enemiesList = [];
+        let skillProjectiles = [];
+        let lastSkillTime = 0;
+        let missionStage = 1;
+        const totalMissionStages = 3;
+        let missionKills = 0;
+        let missionTargetKills = 3;
+
+        const audio = new SoundManager();
+        const clock = new THREE.Clock();
+        let scene, camera, renderer;
+        let playerGroup, headMesh, torsoMesh, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot, nameTagSprite;
+
+        // --- 3. INISIALISASI SCENE 3D THREE.JS ---
+        function initThreeJS() {
+            const container = document.getElementById('game-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b1021);
+            scene.fog = new THREE.FogExp2(0x131b36, 0.0045);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Pencahayaan Matahari & Lingkungan Cerah ala Roblox
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b82f6, 0.75);
+            hemiLight.position.set(0, 60, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+            dirLight.position.set(40, 80, 30);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 10;
+            dirLight.shadow.camera.far = 260;
+            const d = 110;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            // Awan-awan blocky melayang di langit
+            createBlockyClouds();
+
+            // Bangun karakter Sasuke Uchiha & lintasan obby awal
+            createRobloxCharacter();
+            buildObbyCourse();
+            respawnPlayer();
+            updateMenuLockUI();
+            updateGarageUI();
+
+            // Gedung-gedung kota Vice City di latar belakang
+            const bldgColors = [0x171b2e, 0x24183d, 0x11223b];
+            for (let i = 0; i < 28; i++) {
+                const w = 12 + Math.random() * 14;
+                const h = 35 + Math.random() * 55;
+                const d = 12 + Math.random() * 14;
+                const bldgMat = new THREE.MeshLambertMaterial({ color: bldgColors[i % bldgColors.length] });
+                const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bldgMat);
+                const side = i % 2 === 0 ? -1 : 1;
+                bldg.position.set(
+                    side * (22 + Math.random() * 55),
+                    h / 2 - 35,
+                    -i * 9 + 10
+                );
+                scene.add(bldg);
+            }
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // --- 4. PEMBUATAN TEKSTUR STUD ROBLOX & WAJAH SASUKE ---
+        function createBlockyClouds() {
+            const cloudMat = new THREE.MeshLambertMaterial({
+                color: 0xf8fafc,
+                transparent: true,
+                opacity: 0.88
+            });
+
+            for (let i = 0; i < 18; i++) {
+                const cloudGroup = new THREE.Group();
+                const puffs = 3 + (i % 3);
+                for (let p = 0; p < puffs; p++) {
+                    const w = 5 + Math.random() * 4;
+                    const h = 2.2 + Math.random() * 1.4;
+                    const d = 4 + Math.random() * 3.5;
+                    const puff = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cloudMat);
+                    puff.position.set((p - puffs / 2) * 3.8, (p % 2) * 0.6, (Math.random() - 0.5) * 2);
+                    cloudGroup.add(puff);
+                }
+
+                const side = i % 2 === 0 ? -1 : 1;
+                cloudGroup.position.set(
+                    side * (18 + Math.random() * 75),
+                    24 + Math.random() * 24,
+                    -i * 15 + 15
+                );
+                scene.add(cloudGroup);
+            }
+        }
+
+        function createStudTexture(hexColor, studded = true) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = hexColor;
+            ctx.fillRect(0, 0, 128, 128);
+
+            // Garis tepi halus antar blok
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, 128, 128);
+
+            if (studded) {
+                const positions = [32, 96];
+                positions.forEach(x => {
+                    positions.forEach(y => {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 18, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+                        ctx.fill();
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+                        ctx.stroke();
+                    });
+                });
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        // Tekstur wajah anime Sasuke Uchiha dengan mata Sharingan merah
+        function createSasukeFaceTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // Warna kulit terang khas Sasuke
+            ctx.fillStyle = '#F7D7C4';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Alis tajam serius menukik ke tengah
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            // Alis Kiri
+            ctx.beginPath();
+            ctx.moveTo(62, 92);
+            ctx.lineTo(110, 106);
+            ctx.stroke();
+            // Alis Kanan
+            ctx.beginPath();
+            ctx.moveTo(194, 92);
+            ctx.lineTo(146, 106);
+            ctx.stroke();
+
+            // Fungsi menggambar mata Sharingan tajam
+            function drawSharinganEye(cx, cy, isLeft) {
+                // Putih mata tajam
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                if (isLeft) {
+                    ctx.moveTo(cx - 24, cy - 4);
+                    ctx.quadraticCurveTo(cx, cy - 15, cx + 22, cy + 2);
+                    ctx.quadraticCurveTo(cx, cy + 14, cx - 24, cy - 4);
+                } else {
+                    ctx.moveTo(cx + 24, cy - 4);
+                    ctx.quadraticCurveTo(cx, cy - 15, cx - 22, cy + 2);
+                    ctx.quadraticCurveTo(cx, cy + 14, cx + 24, cy - 4);
+                }
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#09090b';
+                ctx.stroke();
+
+                // Iris Merah Sharingan
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#450a0a';
+                ctx.stroke();
+
+                // Cincin tomoe tipis
+                ctx.beginPath();
+                ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                // Pupil hitam tengah + 3 titik tomoe
+                ctx.fillStyle = '#09090b';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (let a = 0; a < 3; a++) {
+                    const angle = (a * Math.PI * 2) / 3 - Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.arc(cx + Math.cos(angle) * 6.5, cy + Math.sin(angle) * 6.5, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            drawSharinganEye(86, 118, true);
+            drawSharinganEye(170, 118, false);
+
+            // Hidung garis tipis minimalis
+            ctx.strokeStyle = '#d4a387';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(128, 128);
+            ctx.lineTo(125, 146);
+            ctx.stroke();
+
+            // Mulut datar dingin / seringai tipis khas Sasuke
+            ctx.strokeStyle = '#27272a';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(106, 174);
+            ctx.quadraticCurveTo(128, 171, 150, 168);
+            ctx.stroke();
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Membuat Nametag 3D (Sprite) melayang di atas kepala karakter bergaya Roblox
+        function createNameTagSprite(username) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Latar belakang kapsul semi-transparan khas Roblox
+            const text = username || "SasukeUchiha";
+            ctx.font = 'bold 42px "Fredoka", "Inter", sans-serif';
+            const textMetrics = ctx.measureText(text);
+            const boxWidth = Math.min(480, Math.max(200, textMetrics.width + 64));
+            const boxHeight = 68;
+            const boxX = (canvas.width - boxWidth) / 2;
+            const boxY = (canvas.height - boxHeight) / 2;
+
+            // Round rect background
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 22);
+            ctx.fill();
+
+            // Garis tepi merah Sharingan halus
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Teks Username dengan bayangan
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = 6;
+            ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMat = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                depthTest: false
+            });
+
+            const sprite = new THREE.Sprite(spriteMat);
+            sprite.scale.set(4.2, 1.05, 1);
+            return sprite;
+        }
+
+        function updatePlayerNameTag(newUsername) {
+            if (!playerGroup) return;
+            if (nameTagSprite) {
+                playerGroup.remove(nameTagSprite);
+                if (nameTagSprite.material.map) nameTagSprite.material.map.dispose();
+                nameTagSprite.material.dispose();
+            }
+            nameTagSprite = createNameTagSprite(newUsername);
+            nameTagSprite.position.set(0, 4.35, 0);
+            playerGroup.add(nameTagSprite);
+        }
+        // --- 5. PEMBUATAN KARAKTER AVATAR BLOCKY SASUKE UCHIHA (ROBLOX STYLE) ---
+        function createRobloxCharacter() {
+            playerGroup = new THREE.Group();
+            const charData = CHARACTER_ROSTER[gameState.selectedCharacter] || CHARACTER_ROSTER.sasuke;
+
+            // Palet warna berdasarkan karakter terpilih (default Sasuke Uchiha)
+            const skinMat = new THREE.MeshLambertMaterial({ color: charData.skinColor });
+            const faceMat = new THREE.MeshLambertMaterial({ map: createSasukeFaceTexture() });
+            const hairBlackMat = new THREE.MeshLambertMaterial({ color: charData.hairColor });
+            const shirtWhiteMat = new THREE.MeshLambertMaterial({ color: charData.shirtColor });
+            const waistClothMat = new THREE.MeshLambertMaterial({ color: 0x1e293b }); // Kain pinggang biru gelap
+            const ropePurpleMat = new THREE.MeshLambertMaterial({ color: charData.accentColor }); // Aksen/tali karakter
+            const pantsDarkMat = new THREE.MeshLambertMaterial({ color: charData.pantsColor });
+            const armGuardMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
+            const sandalBlueMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+
+            // 1. Kaki Kiri & Kanan (Celana gelap + perban/sandal shinobi)
+            const legGeo = new THREE.BoxGeometry(0.55, 1.15, 0.55);
+            legGeo.translate(0, -0.575, 0);
+
+            function buildSasukeLeg() {
+                const pivot = new THREE.Group();
+                const legMesh = new THREE.Mesh(legGeo, pantsDarkMat);
+                legMesh.castShadow = true;
+                pivot.add(legMesh);
+
+                // Sandal shinobi di bagian bawah kaki
+                const sandal = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.24, 0.58), sandalBlueMat);
+                sandal.position.set(0, -1.03, 0);
+                pivot.add(sandal);
+                return pivot;
+            }
+
+            leftLegPivot = buildSasukeLeg();
+            leftLegPivot.position.set(-0.3, 1.15, 0);
+            playerGroup.add(leftLegPivot);
+
+            rightLegPivot = buildSasukeLeg();
+            rightLegPivot.position.set(0.3, 1.15, 0);
+            playerGroup.add(rightLegPivot);
+
+            // 2. Torso (Baju putih kerah terbuka + kain biru pinggang + tali ungu tebal)
+            const torsoGeo = new THREE.BoxGeometry(1.15, 1.2, 0.6);
+            torsoMesh = new THREE.Mesh(torsoGeo, shirtWhiteMat);
+            torsoMesh.position.set(0, 1.75, 0);
+            torsoMesh.castShadow = true;
+            playerGroup.add(torsoMesh);
+
+            // Kerah V terbuka di dada (kulit leher/dada atas)
+            const chestSkin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.05), skinMat);
+            chestSkin.position.set(0, 2.14, 0.29);
+            playerGroup.add(chestSkin);
+
+            // Kerah tinggi putih kiri & kanan
+            const collarLeft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.64), shirtWhiteMat);
+            collarLeft.position.set(-0.42, 2.38, 0);
+            const collarRight = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.64), shirtWhiteMat);
+            collarRight.position.set(0.42, 2.38, 0);
+            const collarBack = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.28, 0.16), shirtWhiteMat);
+            collarBack.position.set(0, 2.38, -0.24);
+            playerGroup.add(collarLeft, collarRight, collarBack);
+
+            // Lambang Kipas Klan Uchiha (Merah & Putih) di punggung!
+            const uchihaRed = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.24, 0.24, 0.04, 16),
+                new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+            );
+            uchihaRed.rotation.x = Math.PI / 2;
+            uchihaRed.position.set(0, 1.92, -0.31);
+            const uchihaHandle = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, 0.26, 0.04),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            uchihaHandle.position.set(0, 1.72, -0.31);
+            playerGroup.add(uchihaRed, uchihaHandle);
+
+            // Kain penutup pinggang biru gelap (Hakama/apron)
+            const waistApron = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.66), waistClothMat);
+            waistApron.position.set(0, 1.15, 0);
+            waistApron.castShadow = true;
+            playerGroup.add(waistApron);
+
+            // Tali Ungu Besar Khas Sasuke melingkari pinggang + simpul ikatan di belakang
+            const purpleBelt = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.24, 0.72), ropePurpleMat);
+            purpleBelt.position.set(0, 1.45, 0);
+            purpleBelt.castShadow = true;
+            playerGroup.add(purpleBelt);
+
+            const ropeKnotLeft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), ropePurpleMat);
+            ropeKnotLeft.position.set(-0.22, 1.38, -0.42);
+            ropeKnotLeft.rotation.z = 0.25;
+            const ropeKnotRight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), ropePurpleMat);
+            ropeKnotRight.position.set(0.22, 1.38, -0.42);
+            ropeKnotRight.rotation.z = -0.25;
+            playerGroup.add(ropeKnotLeft, ropeKnotRight);
+
+            // Pedang Kusanagi Hitam terselip di pinggang belakang!
+            const swordGroup = new THREE.Group();
+            const scabbard = new THREE.Mesh(
+                new THREE.BoxGeometry(0.14, 0.14, 2.35),
+                new THREE.MeshLambertMaterial({ color: 0x09090b })
+            );
+            const hiltRing = new THREE.Mesh(
+                new THREE.BoxGeometry(0.16, 0.16, 0.08),
+                new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+            );
+            hiltRing.position.set(0, 0, -0.45);
+            swordGroup.add(scabbard, hiltRing);
+            swordGroup.position.set(0.1, 1.46, -0.42);
+            swordGroup.rotation.y = 1.25; // Melintang diagonal di pinggang belakang
+            swordGroup.rotation.z = 0.18;
+            playerGroup.add(swordGroup);
+
+            // 3. Lengan Kiri & Kanan (Lengan putih + pelindung lengan hitam + tangan kulit)
+            function buildSasukeArm() {
+                const pivot = new THREE.Group();
+                // Lengan atas baju putih
+                const upperSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.45, 0.52), shirtWhiteMat);
+                upperSleeve.position.set(0, -0.2, 0);
+                upperSleeve.castShadow = true;
+
+                // Pelindung lengan hitam (arm warmer)
+                const armGuard = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.48, 0.49), armGuardMat);
+                armGuard.position.set(0, -0.64, 0);
+                armGuard.castShadow = true;
+
+                // Telapak tangan
+                const hand = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), skinMat);
+                hand.position.set(0, -0.98, 0);
+
+                pivot.add(upperSleeve, armGuard, hand);
+                return pivot;
+            }
+
+            leftArmPivot = buildSasukeArm();
+            leftArmPivot.position.set(-0.85, 2.25, 0);
+            playerGroup.add(leftArmPivot);
+
+            rightArmPivot = buildSasukeArm();
+            rightArmPivot.position.set(0.85, 2.25, 0);
+            playerGroup.add(rightArmPivot);
+
+            // 4. Kepala & Rambut Jabrik Khas Sasuke Uchiha
+            const headGeo = new THREE.BoxGeometry(0.86, 0.86, 0.86);
+            const headMaterials = [
+                skinMat, // Kanan
+                skinMat, // Kiri
+                hairBlackMat, // Atas
+                skinMat, // Bawah
+                faceMat, // Depan (+Z)
+                hairBlackMat  // Belakang (-Z)
+            ];
+            headMesh = new THREE.Mesh(headGeo, headMaterials);
+            headMesh.position.set(0, 2.84, 0);
+            headMesh.castShadow = true;
+            playerGroup.add(headMesh);
+
+            // Susunan Rambut Blocky Jabrik Sasuke (Duck-butt hair & poni membingkai wajah)
+            const hairGroup = new THREE.Group();
+            hairGroup.position.set(0, 2.84, 0);
+
+            // Mahkota rambut atas
+            const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.28, 0.98), hairBlackMat);
+            hairTop.position.set(0, 0.48, -0.02);
+            hairGroup.add(hairTop);
+
+            // Poni samping kiri & kanan yang membingkai pipi Sasuke
+            const bangLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.26), hairBlackMat);
+            bangLeft.position.set(-0.42, 0.08, 0.38);
+            bangLeft.rotation.z = 0.08;
+
+            const bangRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.26), hairBlackMat);
+            bangRight.position.set(0.42, 0.08, 0.38);
+            bangRight.rotation.z = -0.08;
+
+            // Poni tengah tajam di dahi
+            const bangCenter = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.16), hairBlackMat);
+            bangCenter.position.set(-0.06, 0.32, 0.44);
+            bangCenter.rotation.z = 0.15;
+
+            hairGroup.add(bangLeft, bangRight, bangCenter);
+
+            // Rambut jabrik mencuat ke belakang khas Sasuke Uchiha
+            const spikeConfigs = [
+                { pos: [0, 0.48, -0.55], rot: [-0.45, 0, 0], size: [0.42, 0.28, 0.55] },
+                { pos: [0, 0.22, -0.62], rot: [-0.2, 0, 0], size: [0.52, 0.32, 0.62] },
+                { pos: [0, -0.08, -0.56], rot: [0.15, 0, 0], size: [0.46, 0.28, 0.5] },
+                { pos: [-0.36, 0.28, -0.48], rot: [-0.25, -0.35, 0.2], size: [0.32, 0.32, 0.52] },
+                { pos: [0.36, 0.28, -0.48], rot: [-0.25, 0.35, -0.2], size: [0.32, 0.32, 0.52] },
+                { pos: [-0.46, 0.05, -0.15], rot: [0, 0, 0.15], size: [0.18, 0.65, 0.65] },
+                { pos: [0.46, 0.05, -0.15], rot: [0, 0, -0.15], size: [0.18, 0.65, 0.65] }
+            ];
+
+            spikeConfigs.forEach(s => {
+                const spike = new THREE.Mesh(new THREE.BoxGeometry(...s.size), hairBlackMat);
+                spike.position.set(...s.pos);
+                spike.rotation.set(...s.rot);
+                spike.castShadow = true;
+                hairGroup.add(spike);
+            });
+
+            playerGroup.add(hairGroup);
+
+            // Tambahkan Nametag 3D di atas kepala
+            updatePlayerNameTag(gameState.username);
+
+            scene.add(playerGroup);
+        }
+
+        // --- 5B. PEMBUATAN KARAKTER NARUTO UZUMAKI & MOTOR MATIC MODIFAN 3D ---
+        function createNarutoFaceTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#F5CBA7';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Mata Biru Cerah Naruto
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(86, 118, 18, 0, Math.PI * 2);
+            ctx.arc(170, 118, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0284c7';
+            ctx.beginPath();
+            ctx.arc(86, 118, 10, 0, Math.PI * 2);
+            ctx.arc(170, 118, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#09090b';
+            ctx.beginPath();
+            ctx.arc(86, 118, 4.5, 0, Math.PI * 2);
+            ctx.arc(170, 118, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3 Garis Kumis Kucing di Pipi Kiri & Kanan
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 4;
+            for (let i = 0; i < 3; i++) {
+                const yOff = 135 + i * 12;
+                ctx.beginPath();
+                ctx.moveTo(42, yOff);
+                ctx.lineTo(74, yOff + 3);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(214, yOff);
+                ctx.lineTo(182, yOff + 3);
+                ctx.stroke();
+            }
+
+            // Senyum Lebar Percaya Diri
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(128, 165, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createNarutoRider() {
+            const naruto = new THREE.Group();
+            const orangeMat = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+            const blackMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xF5CBA7 });
+            const blondeMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+            const headbandMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
+            const plateMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.2 });
+            const faceMat = new THREE.MeshLambertMaterial({ map: createNarutoFaceTexture() });
+
+            // Torso Jaket Oranye-Hitam
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 0.58), orangeMat);
+            torso.position.set(0, 1.65, 0);
+            const shoulderBlack = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.42, 0.6), blackMat);
+            shoulderBlack.position.set(0, 2.02, 0);
+            naruto.add(torso, shoulderBlack);
+
+            // Kepala + Ikat Kepala Konoha + Rambut Kuning Jabrik
+            const head = new THREE.Mesh(
+                new THREE.BoxGeometry(0.84, 0.84, 0.84),
+                [skinMat, skinMat, blondeMat, skinMat, faceMat, blondeMat]
+            );
+            head.position.set(0, 2.68, 0);
+
+            const headband = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.2, 0.88), headbandMat);
+            headband.position.set(0, 2.95, 0);
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.15, 0.06), plateMat);
+            plate.position.set(0, 2.95, 0.45);
+
+            const hairSpikes = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.35, 0.98), blondeMat);
+            hairSpikes.position.set(0, 3.16, -0.05);
+            naruto.add(head, headband, plate, hairSpikes);
+
+            // Lengan memegang stang motor ke depan
+            const armGeo = new THREE.BoxGeometry(0.42, 0.85, 0.42);
+            const leftArm = new THREE.Mesh(armGeo, orangeMat);
+            leftArm.position.set(-0.72, 1.85, 0.38);
+            leftArm.rotation.x = -Math.PI / 3;
+
+            const rightArm = new THREE.Mesh(armGeo, orangeMat);
+            rightArm.position.set(0.72, 1.85, 0.38);
+            rightArm.rotation.x = -Math.PI / 3;
+            naruto.add(leftArm, rightArm);
+
+            // Kaki duduk di dek motor
+            const legGeo = new THREE.BoxGeometry(0.46, 0.9, 0.46);
+            const leftLeg = new THREE.Mesh(legGeo, orangeMat);
+            leftLeg.position.set(-0.34, 0.95, 0.32);
+            leftLeg.rotation.x = -Math.PI / 4;
+
+            const rightLeg = new THREE.Mesh(legGeo, orangeMat);
+            rightLeg.position.set(0.34, 0.95, 0.32);
+            rightLeg.rotation.x = -Math.PI / 4;
+            naruto.add(leftLeg, rightLeg);
+
+            // Nametag Naruto
+            const tag = createNameTagSprite("NarutoUzumaki (BOT)");
+            tag.position.set(0, 4.1, 0);
+            naruto.add(tag);
+
+            return naruto;
+        }
+
+        // Membuat Model 3D Motor Matic Modifan (Aerox, Vario, Mio)
+        function createModdedBikeMesh(bikeId, isPlayer) {
+            const spec = BIKE_SPECS[bikeId] || BIKE_SPECS.aerox;
+            const bikeGroup = new THREE.Group();
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: spec.primaryColor,
+                metalness: 0.35,
+                roughness: 0.25
+            });
+            const accentMat = new THREE.MeshLambertMaterial({ color: spec.accentColor });
+            const darkMat = new THREE.MeshLambertMaterial({ color: 0x18181b });
+            const tireMat = new THREE.MeshLambertMaterial({ color: 0x09090b });
+            const rimMat = new THREE.MeshStandardMaterial({
+                color: spec.rimColor,
+                metalness: 0.65,
+                roughness: 0.2
+            });
+            const exhaustMat = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                metalness: 0.85,
+                roughness: 0.15
+            });
+
+            // Roda Depan & Belakang (Ring 14 Racing + Velg Warna Modif)
+            function buildWheel(zPos) {
+                const wheelPivot = new THREE.Group();
+                const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.16, 12, 24), tireMat);
+                tire.rotation.y = Math.PI / 2;
+                const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 16), rimMat);
+                rim.rotation.z = Math.PI / 2;
+                wheelPivot.add(tire, rim);
+                wheelPivot.position.set(0, 0.56, zPos);
+                wheelPivot.castShadow = true;
+                return wheelPivot;
+            }
+
+            const frontWheel = buildWheel(spec.bodyLength * 0.45);
+            const rearWheel = buildWheel(-spec.bodyLength * 0.42);
+            bikeGroup.add(frontWheel, rearWheel);
+            bikeGroup.userData.wheels = [frontWheel, rearWheel];
+
+            // Dek Bawah & Rangka Utama
+            const deck = new THREE.Mesh(
+                new THREE.BoxGeometry(spec.bodyWidth, 0.24, spec.bodyLength * 0.85),
+                darkMat
+            );
+            deck.position.set(0, 0.68, 0);
+            deck.castShadow = true;
+            bikeGroup.add(deck);
+
+            // Bodi Belakang Matic Sporty
+            const rearBody = new THREE.Mesh(
+                new THREE.BoxGeometry(spec.bodyWidth + 0.08, 0.52, spec.bodyLength * 0.48),
+                bodyMat
+            );
+            rearBody.position.set(0, 1.02, -spec.bodyLength * 0.22);
+            rearBody.castShadow = true;
+            bikeGroup.add(rearBody);
+
+            // Jok Racing Tipis (Road Race Seat)
+            const seat = new THREE.Mesh(
+                new THREE.BoxGeometry(spec.bodyWidth - 0.06, 0.16, spec.bodyLength * 0.45),
+                darkMat
+            );
+            seat.position.set(0, 1.32, -spec.bodyLength * 0.2);
+            bikeGroup.add(seat);
+
+            // Tameng Depan Aerodinamis & Lampu LED Alis
+            const frontShield = new THREE.Mesh(
+                new THREE.BoxGeometry(spec.bodyWidth + 0.06, 0.72, 0.48),
+                bodyMat
+            );
+            frontShield.position.set(0, 1.15, spec.bodyLength * 0.34);
+            frontShield.rotation.x = -0.22;
+            frontShield.castShadow = true;
+            bikeGroup.add(frontShield);
+
+            // Lampu Depan LED Putih Terang
+            const headlight = new THREE.Mesh(
+                new THREE.BoxGeometry(spec.bodyWidth * 0.75, 0.16, 0.08),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+            );
+            headlight.position.set(0, 1.12, spec.bodyLength * 0.45);
+            bikeGroup.add(headlight);
+
+            // Batok Kepala & Stang + Spion Jalu
+            const handlebarCover = new THREE.Mesh(
+                new THREE.BoxGeometry(0.55, 0.24, 0.32),
+                accentMat
+            );
+            handlebarCover.position.set(0, 1.62, spec.bodyLength * 0.28);
+            const handlebar = new THREE.Mesh(
+                new THREE.BoxGeometry(1.15, 0.08, 0.08),
+                darkMat
+            );
+            handlebar.position.set(0, 1.6, spec.bodyLength * 0.26);
+            bikeGroup.add(handlebarCover, handlebar);
+
+            // Knalpot Racing Proliner / Tsukigi di Sisi Kanan
+            const exhaustPipe = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.11, 0.08, 0.95, 12),
+                exhaustMat
+            );
+            exhaustPipe.rotation.x = Math.PI / 2.3;
+            exhaustPipe.position.set(-spec.bodyWidth * 0.56, 0.68, -spec.bodyLength * 0.32);
+            bikeGroup.add(exhaustPipe);
+
+            // Pasang Pengendara (Sasuke untuk Player, Naruto untuk Lawan)
+            if (isPlayer) {
+                const rider = createSasukeRiderClone();
+                rider.position.set(0, 0.45, -0.15);
+                bikeGroup.add(rider);
+            } else {
+                const naruto = createNarutoRider();
+                naruto.position.set(0, 0.45, -0.15);
+                bikeGroup.add(naruto);
+            }
+
+            return bikeGroup;
+        }
+
+        // Kloning visual pengendara motor sesuai karakter yang dipilih (Sasuke, Goku, Gojo, Mikey, Naruto)
+        function createSasukeRiderClone() {
+            const rider = new THREE.Group();
+            const charData = CHARACTER_ROSTER[gameState.selectedCharacter] || CHARACTER_ROSTER.sasuke;
+
+            const skinMat = new THREE.MeshLambertMaterial({ color: charData.skinColor });
+            const faceMat = new THREE.MeshLambertMaterial({ map: createSasukeFaceTexture() });
+            const hairBlackMat = new THREE.MeshLambertMaterial({ color: charData.hairColor });
+            const shirtWhiteMat = new THREE.MeshLambertMaterial({ color: charData.shirtColor });
+            const waistClothMat = new THREE.MeshLambertMaterial({ color: charData.pantsColor });
+            const ropePurpleMat = new THREE.MeshLambertMaterial({ color: charData.accentColor });
+
+            const bodyPivot = new THREE.Group();
+            rider.add(bodyPivot);
+            rider.userData.bodyPivot = bodyPivot;
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 0.58), shirtWhiteMat);
+            torso.position.set(0, 1.65, 0);
+            const apron = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 0.62), waistClothMat);
+            apron.position.set(0, 1.15, 0);
+            const belt = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 0.66), ropePurpleMat);
+            belt.position.set(0, 1.42, 0);
+
+            // Lambang di punggung
+            const uchihaRed = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16),
+                new THREE.MeshBasicMaterial({ color: charData.accentColor })
+            );
+            uchihaRed.rotation.x = Math.PI / 2;
+            uchihaRed.position.set(0, 1.82, -0.3);
+
+            const head = new THREE.Mesh(
+                new THREE.BoxGeometry(0.84, 0.84, 0.84),
+                [skinMat, skinMat, hairBlackMat, skinMat, faceMat, hairBlackMat]
+            );
+            head.position.set(0, 2.68, 0);
+
+            const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 0.96), hairBlackMat);
+            hairTop.position.set(0, 3.14, -0.04);
+            const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.55), hairBlackMat);
+            hairBack.position.set(0, 2.82, -0.52);
+            hairBack.rotation.x = -0.3;
+
+            const armGeo = new THREE.BoxGeometry(0.42, 0.85, 0.42);
+            const leftArm = new THREE.Mesh(armGeo, shirtWhiteMat);
+            leftArm.position.set(-0.72, 1.85, 0.38);
+            leftArm.rotation.x = -Math.PI / 3;
+            const rightArm = new THREE.Mesh(armGeo, shirtWhiteMat);
+            rightArm.position.set(0.72, 1.85, 0.38);
+            rightArm.rotation.x = -Math.PI / 3;
+
+            const legGeo = new THREE.BoxGeometry(0.46, 0.9, 0.46);
+            const leftLeg = new THREE.Mesh(legGeo, waistClothMat);
+            leftLeg.position.set(-0.34, 0.95, 0.32);
+            leftLeg.rotation.x = -Math.PI / 4;
+            const rightLeg = new THREE.Mesh(legGeo, waistClothMat);
+            rightLeg.position.set(0.34, 0.95, 0.32);
+            rightLeg.rotation.x = -Math.PI / 4;
+
+            const tag = createNameTagSprite(`${gameState.username} (${charData.name.split(' ')[0]})`);
+            tag.position.set(0, 4.1, 0);
+
+            bodyPivot.add(torso, apron, belt, uchihaRed, head, hairTop, hairBack, leftArm, rightArm, leftLeg, rightLeg);
+            rider.add(tag);
+            rider.userData.arms = [leftArm, rightArm];
+            rider.userData.legs = [leftLeg, rightLeg];
+            return rider;
+        }
+
+        // --- 6. MEMBANGUN LINTASAN OBBY PARKOUR 5 TAHAP ---
+        function addPlatform(x, y, z, w, h, d, hexColor, options = {}) {
+            const isStudded = options.studded !== false;
+            const tex = createStudTexture(hexColor, isStudded);
+            tex.repeat.set(Math.max(1, Math.round(w / 2.5)), Math.max(1, Math.round(d / 2.5)));
+
+            const mat = new THREE.MeshLambertMaterial({ map: tex });
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+
+            const platformObj = {
+                mesh,
+                x, y, z,
+                w, h, d,
+                initialPos: new THREE.Vector3(x, y, z),
+                isMoving: !!options.moveAxis,
+                moveAxis: options.moveAxis || null,
+                moveRange: options.moveRange || 0,
+                moveSpeed: options.moveSpeed || 0,
+                moveOffset: options.moveOffset || 0,
+                deltaMove: new THREE.Vector3(0, 0, 0)
+            };
+
+            platforms.push(platformObj);
+            if (platformObj.isMoving) {
+                movingPlatforms.push(platformObj);
+            }
+            return platformObj;
+        }
+
+        function addLava(x, y, z, w, h, d) {
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0xff2a00,
+                emissive: 0xd92600,
+                emissiveIntensity: 0.65,
+                roughness: 0.3
+            });
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+
+            lavaBlocks.push({ mesh, x, y, z, w, h, d });
+        }
+
+        function addCheckpoint(x, y, z, stageNum) {
+            // Dudukan Checkpoint
+            const padMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+            const pad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.3, 2.6), padMat);
+            pad.position.set(x, y + 0.15, z);
+            pad.receiveShadow = true;
+            scene.add(pad);
+
+            // Tiang Bendera
+            const poleMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 12), poleMat);
+            pole.position.set(x + 0.9, y + 1.6, z - 0.9);
+            pole.castShadow = true;
+            scene.add(pole);
+
+            // Kain Bendera (Merah = belum aktif, Hijau = aktif)
+            const isFirst = stageNum === 1;
+            const flagMat = new THREE.MeshLambertMaterial({
+                color: isFirst ? 0x22c55e : 0xef4444,
+                side: THREE.DoubleSide
+            });
+            const flag = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.08), flagMat);
+            flag.position.set(x + 1.45, y + 2.75, z - 0.9);
+            scene.add(flag);
+
+            checkpoints.push({
+                stageNum,
+                position: new THREE.Vector3(x, y + 0.5, z),
+                flagMesh: flag,
+                activated: isFirst
+            });
+        }
+
+        function addCoin(x, y, z) {
+            const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.18, 20);
+            coinGeo.rotateX(Math.PI / 2);
+            const coinMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.35,
+                metalness: 0.6,
+                roughness: 0.2
+            });
+            const mesh = new THREE.Mesh(coinGeo, coinMat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            scene.add(mesh);
+
+            coinsList.push({
+                mesh,
+                baseY: y,
+                collected: false,
+                phase: Math.random() * Math.PI * 2
+            });
+            gameState.totalCoins++;
+        }
+
+        function buildObbyCourse() {
+            // Bersihkan elemen dunia sebelumnya (GTA 6 Misi maupun Balap)
+            clearRaceWorld();
+            platforms.forEach(p => scene.remove(p.mesh));
+            lavaBlocks.forEach(l => scene.remove(l.mesh));
+            coinsList.forEach(c => scene.remove(c.mesh));
+            enemiesList.forEach(e => scene.remove(e.group));
+            skillProjectiles.forEach(sp => scene.remove(sp.mesh));
+            if (finishPad) {
+                scene.remove(finishPad);
+                finishPad = null;
+            }
+            platforms = [];
+            movingPlatforms = [];
+            lavaBlocks = [];
+            checkpoints = [];
+            coinsList = [];
+            enemiesList = [];
+            skillProjectiles = [];
+            gameState.totalObbyCoins = 0;
+            missionStage = 1;
+            missionKills = 0;
+            missionTargetKills = 3;
+
+            if (playerGroup) playerGroup.visible = true;
+
+            // --- OPEN WORLD VICE CITY STREET (GTA 6 STYLE) ---
+            const streetMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            const street = new THREE.Mesh(new THREE.BoxGeometry(110, 1, 160), streetMat);
+            street.position.set(0, -0.5, -55);
+            street.receiveShadow = true;
+            scene.add(street);
+            platforms.push({
+                mesh: street,
+                x: 0, y: -0.5, z: -55,
+                w: 110, h: 1, d: 160,
+                initialPos: new THREE.Vector3(0, -0.5, -55),
+                isMoving: false,
+                deltaMove: new THREE.Vector3(0, 0, 0)
+            });
+
+            // Trotoar neon & pembatas jalan Vice City
+            const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+            const leftSidewalk = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 160), sidewalkMat);
+            leftSidewalk.position.set(-22, 0.2, -55);
+            const rightSidewalk = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 160), sidewalkMat);
+            rightSidewalk.position.set(22, 0.2, -55);
+            scene.add(leftSidewalk, rightSidewalk);
+
+            // Lampu neon Vice City di sepanjang jalan
+            const neonColors = [0xec4899, 0x06b6d4, 0xa855f7];
+            for (let z = -5; z >= -115; z -= 22) {
+                const nCol = neonColors[Math.abs(Math.floor(z / 22)) % neonColors.length];
+                const postMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+                const glowMat = new THREE.MeshBasicMaterial({ color: nCol });
+
+                const postL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7, 0.4), postMat);
+                postL.position.set(-18.5, 3.5, z);
+                const barL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 3.2), glowMat);
+                barL.position.set(-18.5, 6.8, z);
+
+                const postR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7, 0.4), postMat);
+                postR.position.set(18.5, 3.5, z);
+                const barR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 3.2), glowMat);
+                barR.position.set(18.5, 6.8, z);
+
+                scene.add(postL, barL, postR, barR);
+            }
+
+            gameState.spawnPoint.set(0, 0.5, 8);
+            addCoin(-5, 1.0, 0);
+            addCoin(5, 1.0, 0);
+            addCoin(0, 1.0, -15);
+            addCoin(-6, 1.0, -35);
+            addCoin(6, 1.0, -55);
+            addCoin(0, 1.0, -75);
+
+            // Spawn musuh misi GTA 6 di jalanan
+            spawnMissionWave(1);
+        }
+
+        function spawnMissionWave(waveNum) {
+            enemiesList.forEach(e => scene.remove(e.group));
+            enemiesList = [];
+            missionKills = 0;
+            missionTargetKills = 3 + waveNum;
+            gameState.currentStage = waveNum;
+
+            const enemyShirtMat = new THREE.MeshLambertMaterial({ color: waveNum === 3 ? 0x991b1b : 0xbe123c });
+            const enemySkinMat = new THREE.MeshLambertMaterial({ color: 0xd6a384 });
+            const enemyPantsMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+
+            for (let i = 0; i < missionTargetKills; i++) {
+                const grp = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.6), enemyShirtMat);
+                body.position.set(0, 1.75, 0);
+                body.castShadow = true;
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), enemySkinMat);
+                head.position.set(0, 2.82, 0);
+                head.castShadow = true;
+
+                const legL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.15, 0.5), enemyPantsMat);
+                legL.position.set(-0.3, 0.58, 0);
+                const legR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.15, 0.5), enemyPantsMat);
+                legR.position.set(0.3, 0.58, 0);
+
+                // Bar HP mini di atas kepala musuh
+                const hpBg = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.4, 0.16, 0.1),
+                    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+                );
+                hpBg.position.set(0, 3.5, 0);
+
+                const hpBar = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.36, 0.12, 0.12),
+                    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+                );
+                hpBar.position.set(0, 3.5, 0.01);
+
+                grp.add(body, head, legL, legR, hpBg, hpBar);
+
+                const xPos = (i - (missionTargetKills - 1) / 2) * 5.5;
+                const zPos = -16 - i * 10;
+                grp.position.set(xPos, 0, zPos);
+                scene.add(grp);
+
+                const maxHp = 60 + waveNum * 25;
+                enemiesList.push({
+                    group: grp,
+                    hpBar,
+                    hp: maxHp,
+                    maxHp,
+                    alive: true,
+                    attackCooldown: 0,
+                    phase: i * 1.3
+                });
+            }
+
+            showToast(`🎯 Misi GTA 6 Tahap ${waveNum}/${totalMissionStages}: Kalahkan ${missionTargetKills} Musuh (Tekan F / Klik Serang)!`);
+            updateHUD();
+        }
+
+        function triggerCharacterSkill() {
+            if (!gameState.isPlaying || gameState.isWon || gameState.mode !== 'obby') return;
+            const now = clock.getElapsedTime();
+            if (now - lastSkillTime < 0.85) return;
+            lastSkillTime = now;
+
+            const charData = CHARACTER_ROSTER[gameState.selectedCharacter] || CHARACTER_ROSTER.sasuke;
+            const forwardDir = new THREE.Vector3(
+                Math.sin(playerPhysics.facingAngle),
+                0,
+                Math.cos(playerPhysics.facingAngle)
+            ).normalize();
+
+            // Efek audio & visual skill sesuai karakter (Chidori, Rasengan, Kamehameha, Hollow Purple, Mikey Kick)
+            if (gameState.selectedCharacter === 'sasuke') {
+                audio.playSkill(620);
+                // Chidori: dash petir ke depan + ledakan kilat
+                playerPhysics.position.addScaledVector(forwardDir, 3.2);
+                spawnSkillProjectile(forwardDir, 28, 55, 1.3, 0x38bdf8, '⚡ CHIDORI!');
+            } else if (gameState.selectedCharacter === 'naruto_sage') {
+                audio.playSkill(480);
+                spawnSkillProjectile(forwardDir, 34, 50, 1.2, 0x0ea5e9, '🌀 RASENGAN!');
+            } else if (gameState.selectedCharacter === 'goku') {
+                audio.playSkill(520);
+                spawnSkillProjectile(forwardDir, 38, 60, 1.5, 0x00e5ff, '🔥 KAMEHAMEHA!');
+            } else if (gameState.selectedCharacter === 'gojo') {
+                audio.playSkill(740);
+                spawnSkillProjectile(forwardDir, 32, 75, 2.0, 0xc084fc, '🔮 HOLLOW PURPLE!');
+            } else {
+                audio.playSkill(410);
+                spawnSkillProjectile(forwardDir, 26, 52, 1.25, 0xfacc15, '🦶 MIKEY KICK!');
+            }
+        }
+
+        function spawnSkillProjectile(dir, speed, damage, radius, colorHex, label) {
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(radius * 0.65, 14, 14),
+                new THREE.MeshBasicMaterial({ color: colorHex })
+            );
+            mesh.position.set(
+                playerPhysics.position.x + dir.x * 1.4,
+                playerPhysics.position.y + 1.6,
+                playerPhysics.position.z + dir.z * 1.4
+            );
+            scene.add(mesh);
+
+            skillProjectiles.push({
+                mesh,
+                dir,
+                speed,
+                damage,
+                radius,
+                life: 1.1,
+                label
+            });
+            showToast(label);
+        }
+
+        function buildObbyCourse() {
+            // Bersihkan elemen dunia sebelumnya (Obby maupun Balap)
+            clearRaceWorld();
+            platforms.forEach(p => scene.remove(p.mesh));
+            lavaBlocks.forEach(l => scene.remove(l.mesh));
+            coinsList.forEach(c => scene.remove(c.mesh));
+            if (finishPad) {
+                scene.remove(finishPad);
+                finishPad = null;
+            }
+            platforms = [];
+            movingPlatforms = [];
+            lavaBlocks = [];
+            checkpoints = [];
+            coinsList = [];
+            gameState.totalObbyCoins = 0;
+
+            if (playerGroup) playerGroup.visible = true;
+
+            // --- TAHAP 1: ATAP GEDUNG VICE CITY & NEON STEPPING ---
+            // --- TAHAP 1: PULAU START & BATU LONCATAN DASAR ---
+            addPlatform(0, -0.5, -2, 16, 1, 14, '#22c55e');
+            addCheckpoint(0, 0, -5, 1);
+            gameState.spawnPoint.set(0, 1.5, -3);
+
+            // Koin pemanasan
+            addCoin(-3, 1.3, -2);
+            addCoin(3, 1.3, -2);
+            addCoin(0, 1.3, -7);
+
+            // Batu loncatan warna-warni
+            addPlatform(0, 0, -13, 5, 1.2, 5, '#38bdf8');
+            addCoin(0, 1.8, -13);
+
+            addPlatform(0, 1, -21, 5, 1.2, 5, '#facc15');
+            addCoin(0, 2.8, -21);
+
+            addPlatform(0, 2, -29, 5, 1.2, 5, '#fb923c');
+            addCoin(0, 3.8, -29);
+
+            // --- TAHAP 2: RINTANGAN LAVA PANAS ---
+            addPlatform(0, 2, -39, 10, 1.5, 10, '#cbd5e1');
+            addCheckpoint(0, 2.75, -39, 2);
+
+            // Jembatan panjang dengan balok lava melintang
+            addPlatform(0, 2, -55, 8, 1.5, 18, '#94a3b8');
+            addLava(0, 2.95, -50, 8.1, 0.5, 1.4);
+            addCoin(0, 4.5, -50);
+
+            addLava(0, 2.95, -56, 8.1, 0.5, 1.4);
+            addCoin(0, 4.5, -56);
+
+            addLava(0, 2.95, -62, 8.1, 0.5, 1.4);
+            addCoin(0, 4.5, -62);
+
+            // --- TAHAP 3: PLATFORM BERGERAK (MOVING PLATFORMS) ---
+            addPlatform(0, 2, -70, 10, 1.5, 8, '#cbd5e1');
+            addCheckpoint(0, 2.75, -70, 3);
+
+            // Platform bergerak horizontal (Kiri-Kanan)
+            addPlatform(0, 2.5, -80, 5.5, 1.2, 5.5, '#c084fc', {
+                moveAxis: 'x', moveRange: 5.5, moveSpeed: 2.2, moveOffset: 0
+            });
+            addCoin(0, 4.3, -80);
+
+            addPlatform(0, 3.2, -90, 5.5, 1.2, 5.5, '#f472b6', {
+                moveAxis: 'x', moveRange: 5.5, moveSpeed: 2.5, moveOffset: Math.PI
+            });
+            addCoin(0, 5.0, -90);
+
+            addPlatform(0, 4.0, -100, 5.5, 1.2, 5.5, '#38bdf8', {
+                moveAxis: 'x', moveRange: 5.0, moveSpeed: 2.3, moveOffset: 1.5
+            });
+            addCoin(0, 5.8, -100);
+
+            // --- TAHAP 4: TANGGA MELAYANG & ZIG-ZAG ---
+            addPlatform(0, 4.5, -110, 10, 1.5, 8, '#cbd5e1');
+            addCheckpoint(0, 5.25, -110, 4);
+
+            addPlatform(-4.5, 6.0, -119, 4.5, 1.2, 4.5, '#fbbf24');
+            addCoin(-4.5, 7.8, -119);
+
+            addPlatform(4.5, 7.5, -127, 4.5, 1.2, 4.5, '#34d399');
+            addCoin(4.5, 9.3, -127);
+
+            addPlatform(-4.5, 9.0, -135, 4.5, 1.2, 4.5, '#60a5fa');
+            addCoin(-4.5, 10.8, -135);
+
+            addPlatform(0, 10.5, -143, 4.5, 1.2, 4.5, '#f87171');
+            addCoin(0, 12.3, -143);
+
+            // --- TAHAP 5: TANTANGAN TERAKHIR & PUNCAK KEMENANGAN ---
+            addPlatform(0, 10.5, -153, 10, 1.5, 8, '#cbd5e1');
+            addCheckpoint(0, 11.25, -153, 5);
+
+            // Platform naik-turun
+            addPlatform(0, 12.0, -163, 5, 1.2, 5, '#a78bfa', {
+                moveAxis: 'y', moveRange: 2.2, moveSpeed: 2.4, moveOffset: 0
+            });
+            addCoin(0, 14.5, -163);
+
+            // Jembatan sempit dengan lava di tengah
+            addPlatform(0, 13.5, -175, 4.2, 1.2, 12, '#fde047');
+            addLava(0, 14.3, -175, 4.3, 0.45, 1.5);
+            addCoin(0, 15.8, -175);
+            addCoin(0, 15.2, -171);
+            addCoin(0, 15.2, -179);
+
+            // Pulau Kemenangan (Finish Island)
+            addPlatform(0, 14.0, -191, 14, 2, 14, '#22c55e');
+
+            // Gerbang Finis Emas
+            const archMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                emissive: 0xb45309,
+                emissiveIntensity: 0.4,
+                metalness: 0.5
+            });
+            const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 7, 1.2), archMat);
+            leftPillar.position.set(-4.5, 18.5, -193);
+            const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 7, 1.2), archMat);
+            rightPillar.position.set(4.5, 18.5, -193);
+            const topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.4, 1.4), archMat);
+            topBeam.position.set(0, 22, -193);
+            scene.add(leftPillar, rightPillar, topBeam);
+
+            // Karpet Finis Bercahaya
+            const finishMat = new THREE.MeshStandardMaterial({
+                color: 0xfef08a,
+                emissive: 0xeab308,
+                emissiveIntensity: 0.6
+            });
+            finishPad = new THREE.Mesh(new THREE.BoxGeometry(8, 0.3, 6), finishMat);
+            finishPad.position.set(0, 15.15, -193);
+            scene.add(finishPad);
+        }
+
+        // --- 6B. MEMBANGUN SIRKUIT BALAP MOTOR 3D (Sirkuit Jalan Raya Konoha) ---
+        function clearRaceWorld() {
+            raceState.raceObjects.forEach(obj => scene.remove(obj));
+            raceState.raceObjects = [];
+            if (raceState.playerBikeGroup) {
+                scene.remove(raceState.playerBikeGroup);
+                raceState.playerBikeGroup = null;
+            }
+            if (raceState.aiBikeGroup) {
+                scene.remove(raceState.aiBikeGroup);
+                raceState.aiBikeGroup = null;
+            }
+        }
+
+        function addRaceObj(mesh) {
+            scene.add(mesh);
+            raceState.raceObjects.push(mesh);
+            return mesh;
+        }
+
+        function buildRaceTrack() {
+            clearRaceWorld();
+            platforms.forEach(p => scene.remove(p.mesh));
+            lavaBlocks.forEach(l => scene.remove(l.mesh));
+            coinsList.forEach(c => scene.remove(c.mesh));
+            platforms = [];
+            movingPlatforms = [];
+            lavaBlocks = [];
+            checkpoints = [];
+            coinsList = [];
+
+            if (playerGroup) playerGroup.visible = false;
+
+            const trackLen = raceState.trackLength;
+
+            // Aspal Sirkuit Hitam Mengkilap
+            const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            const road = new THREE.Mesh(new THREE.BoxGeometry(16, 1, trackLen + 60), roadMat);
+            road.position.set(0, -0.5, trackLen / 2 - 15);
+            road.receiveShadow = true;
+            addRaceObj(road);
+
+            // Rumput Hijau di Kiri & Kanan Sirkuit
+            const grassMat = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+            const grassLeft = new THREE.Mesh(new THREE.BoxGeometry(60, 0.8, trackLen + 60), grassMat);
+            grassLeft.position.set(-38, -0.6, trackLen / 2 - 15);
+            const grassRight = new THREE.Mesh(new THREE.BoxGeometry(60, 0.8, trackLen + 60), grassMat);
+            grassRight.position.set(38, -0.6, trackLen / 2 - 15);
+            addRaceObj(grassLeft, grassRight);
+
+            // Kerb Pembatas Sirkuit Merah-Putih & Marka Jalan
+            const redKerbMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+            const whiteKerbMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            const stripeGeo = new THREE.BoxGeometry(0.4, 0.05, 4);
+
+            for (let z = -10; z <= trackLen + 25; z += 8) {
+                const isRed = Math.floor(z / 8) % 2 === 0;
+                const kMat = isRed ? redKerbMat : whiteKerbMat;
+
+                const kerbL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 8), kMat);
+                kerbL.position.set(-8.5, 0.15, z);
+                const kerbR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 8), kMat);
+                kerbR.position.set(8.5, 0.15, z);
+                addRaceObj(kerbL, kerbR);
+
+                // Garis putus-putus tengah jalan
+                if (z >= 0 && z <= trackLen) {
+                    const line = new THREE.Mesh(stripeGeo, whiteKerbMat);
+                    line.position.set(0, 0.03, z);
+                    addRaceObj(line);
+                }
+            }
+
+            // Garis Start & Gerbang Finis Balapan
+            const startLine = new THREE.Mesh(new THREE.BoxGeometry(15, 0.06, 1.5), whiteKerbMat);
+            startLine.position.set(0, 0.03, 0);
+            addRaceObj(startLine);
+
+            const finishBanner = new THREE.Mesh(
+                new THREE.BoxGeometry(18, 2.2, 1.2),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+            );
+            finishBanner.position.set(0, 6.5, trackLen);
+            const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1, 7, 1), redKerbMat);
+            pillarL.position.set(-8.5, 3.5, trackLen);
+            const pillarR = new THREE.Mesh(new THREE.BoxGeometry(1, 7, 1), redKerbMat);
+            pillarR.position.set(8.5, 3.5, trackLen);
+            const finishPadRace = new THREE.Mesh(
+                new THREE.BoxGeometry(15, 0.08, 3),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            finishPadRace.position.set(0, 0.04, trackLen);
+            addRaceObj(finishBanner, pillarL, pillarR, finishPadRace);
+
+            // Tambahkan Penonton (Spectators) di Tribun Kiri & Kanan Sirkuit
+            const crowdGroup = new THREE.Group();
+            const crowdColors = [0xf43f5e, 0x3b82f6, 0xfacc15, 0x10b981, 0xa855f7, 0xf97316, 0xec4899];
+            const spectatorShirts = crowdColors.map(c => new THREE.MeshLambertMaterial({ color: c }));
+            const spectatorHeadMat = new THREE.MeshLambertMaterial({ color: 0xf5cba7 });
+            const standMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+
+            for (let z = 12; z <= trackLen - 10; z += 14) {
+                // Tribun kecil di kiri & kanan
+                const standL = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.4, 7), standMat);
+                standL.position.set(-12.5, 0.7, z);
+                const standR = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.4, 7), standMat);
+                standR.position.set(12.5, 0.7, z);
+                crowdGroup.add(standL, standR);
+
+                // Barisan penonton berdiri & bersorak
+                for (let row = 0; row < 2; row++) {
+                    const shirtMat = spectatorShirts[(Math.floor(z) + row) % spectatorShirts.length];
+                    const specL = new THREE.Group();
+                    const bodyL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.1, 0.45), shirtMat);
+                    bodyL.position.set(0, 0.55, 0);
+                    const headL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), spectatorHeadMat);
+                    headL.position.set(0, 1.42, 0);
+                    specL.add(bodyL, headL);
+                    specL.position.set(-11.5 - row * 1.2, 1.4, z - 1.5 + row * 3);
+                    specL.rotation.y = Math.PI / 2;
+                    specL.userData.phase = z * 0.3 + row;
+                    crowdGroup.add(specL);
+
+                    const specR = new THREE.Group();
+                    const bodyR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.1, 0.45), shirtMat);
+                    bodyR.position.set(0, 0.55, 0);
+                    const headR = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), spectatorHeadMat);
+                    headR.position.set(0, 1.42, 0);
+                    specR.add(bodyR, headR);
+                    specR.position.set(11.5 + row * 1.2, 1.4, z - 1.5 + row * 3);
+                    specR.rotation.y = -Math.PI / 2;
+                    specR.userData.phase = z * 0.3 + row + 1.5;
+                    crowdGroup.add(specR);
+                }
+            }
+            raceState.crowdGroup = crowdGroup;
+            addRaceObj(crowdGroup);
+
+            // Pilih Motor Random untuk Lawan (Naruto)
+            const bikeKeys = Object.keys(BIKE_SPECS);
+            const randomAiBike = bikeKeys[Math.floor(Math.random() * bikeKeys.length)];
+            raceState.aiBikeId = randomAiBike;
+
+            // Buat Motor Player (Sasuke) & Motor Lawan (Naruto)
+            raceState.playerBikeGroup = createModdedBikeMesh(gameState.selectedBike, true);
+            raceState.playerX = -3.2;
+            raceState.playerZ = 0;
+            raceState.playerSpeed = 0;
+            raceState.playerBikeGroup.position.set(raceState.playerX, 0, raceState.playerZ);
+            scene.add(raceState.playerBikeGroup);
+
+            raceState.aiBikeGroup = createModdedBikeMesh(randomAiBike, false);
+            raceState.aiX = 3.2;
+            raceState.aiZ = 0;
+            raceState.aiSpeed = 0;
+            raceState.aiTargetMaxSpeed = 35 + Math.random() * 5;
+            raceState.aiAccel = 17 + Math.random() * 3.5;
+            raceState.aiBikeGroup.position.set(raceState.aiX, 0, raceState.aiZ);
+            scene.add(raceState.aiBikeGroup);
+        }
+
+        // Hitung Statistik Kecepatan Motor Player berdasarkan Jenis Motor + Upgrade Toko + Kemampuan Karakter
+        function getPlayerBikeStats() {
+            const spec = BIKE_SPECS[gameState.selectedBike] || BIKE_SPECS.aerox;
+            const charData = CHARACTER_ROSTER[gameState.selectedCharacter] || CHARACTER_ROSTER.sasuke;
+            const engineBonus = (gameState.upgrades.engine - 1) * 4.5;
+            const nitroBonus = (gameState.upgrades.nitro - 1) * 2.5;
+            const accelBonus = (gameState.upgrades.accel - 1) * 3.8;
+
+            const maxSpeed = spec.baseTopSpeed + engineBonus + nitroBonus + (charData.speedBonus || 0);
+            const acceleration = spec.baseAccel + accelBonus + (charData.accelBonus || 0);
+            const displayKmh = Math.round(maxSpeed * 3.2);
+
+            return { spec, charData, maxSpeed, acceleration, displayKmh };
+        }
+
+        // --- 7. KONTROL INPUT (KEYBOARD, MOUSE ORBIT, & SENTUH MOBILE) ---
+        function setupControls() {
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'KeyW' || e.code === 'ArrowUp') input.forward = true;
+                if (e.code === 'KeyS' || e.code === 'ArrowDown') input.backward = true;
+                if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+                if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+                if (e.code === 'KeyE' && gameState.mode === 'race' && gameState.isPlaying) {
+                    raceState.isWheeling = !raceState.isWheeling;
+                    showToast(raceState.isWheeling ? "🏍️ STANDING (WHEELIE) AKTIF!" : "🛞 Roda Turun Normal");
+                }
+                if ((e.code === 'KeyQ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && gameState.mode === 'race' && gameState.isPlaying) {
+                    raceState.isSuperman = !raceState.isSuperman;
+                    showToast(raceState.isSuperman ? "🦸 GAYA TIDURAN SUPERMAN AKTIF!" : "🏍️ Posisi Berkendara Normal");
+                }
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    triggerJump();
+                }
+                if (e.code === 'KeyF') {
+                    triggerCharacterSkill();
+                }
+                if (e.code === 'KeyR' && gameState.isPlaying) {
+                    respawnPlayer("🔄 Karakter Direset!");
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'KeyW' || e.code === 'ArrowUp') input.forward = false;
+                if (e.code === 'KeyS' || e.code === 'ArrowDown') input.backward = false;
+                if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+                if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+            });
+
+            // Rotasi Kamera dengan Mouse (Klik & Seret) + Serangan Skill Cepat saat Klik Kiri Singkat
+            const domElem = renderer.domElement;
+            let mouseDownTime = 0;
+            domElem.addEventListener('mousedown', (e) => {
+                mouseDownTime = performance.now();
+                cameraControl.isDragging = true;
+                cameraControl.prevMouseX = e.clientX;
+                cameraControl.prevMouseY = e.clientY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!cameraControl.isDragging) return;
+                const deltaX = e.clientX - cameraControl.prevMouseX;
+                const deltaY = e.clientY - cameraControl.prevMouseY;
+                cameraControl.prevMouseX = e.clientX;
+                cameraControl.prevMouseY = e.clientY;
+
+                cameraControl.yaw -= deltaX * 0.007;
+                cameraControl.pitch = Math.max(0.05, Math.min(1.25, cameraControl.pitch + deltaY * 0.007));
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (cameraControl.isDragging && (performance.now() - mouseDownTime) < 160 && gameState.mode === 'obby' && gameState.isPlaying) {
+                    triggerCharacterSkill();
+                }
+                cameraControl.isDragging = false;
+            });
+
+            // Zoom Kamera dengan Scroll Wheel
+            domElem.addEventListener('wheel', (e) => {
+                cameraControl.distance = Math.max(6, Math.min(24, cameraControl.distance + e.deltaY * 0.01));
+            }, { passive: true });
+
+            // Rotasi Kamera dengan Usap Layar Sentuh (Touch Drag pada Canvas)
+            domElem.addEventListener('touchstart', (e) => {
+                if (e.changedTouches.length > 0 && cameraControl.touchId === null) {
+                    const touch = e.changedTouches[0];
+                    cameraControl.touchId = touch.identifier;
+                    cameraControl.prevMouseX = touch.clientX;
+                    cameraControl.prevMouseY = touch.clientY;
+                }
+            }, { passive: true });
+
+            domElem.addEventListener('touchmove', (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const touch = e.changedTouches[i];
+                    if (touch.identifier === cameraControl.touchId) {
+                        const deltaX = touch.clientX - cameraControl.prevMouseX;
+                        const deltaY = touch.clientY - cameraControl.prevMouseY;
+                        cameraControl.prevMouseX = touch.clientX;
+                        cameraControl.prevMouseY = touch.clientY;
+
+                        cameraControl.yaw -= deltaX * 0.008;
+                        cameraControl.pitch = Math.max(0.05, Math.min(1.25, cameraControl.pitch + deltaY * 0.008));
+                    }
+                }
+            }, { passive: true });
+
+            domElem.addEventListener('touchend', (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === cameraControl.touchId) {
+                        cameraControl.touchId = null;
+                    }
+                }
+            }, { passive: true });
+
+            // Kontrol Virtual Joystick Mobile
+            const joyZone = document.getElementById('joystick-zone');
+            const joyKnob = document.getElementById('joystick-knob');
+            let joyTouchId = null;
+            const maxRadius = 40;
+
+            joyZone.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                if (joyTouchId === null && e.changedTouches.length > 0) {
+                    joyTouchId = e.changedTouches[0].identifier;
+                    updateJoystick(e.changedTouches[0]);
+                }
+            });
+
+            joyZone.addEventListener('touchmove', (e) => {
+                e.stopPropagation();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === joyTouchId) {
+                        updateJoystick(e.changedTouches[i]);
+                    }
+                }
+            });
+
+            const resetJoystick = (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === joyTouchId) {
+                        joyTouchId = null;
+                        input.joyX = 0;
+                        input.joyY = 0;
+                        joyKnob.style.transform = `translate(-50%, -50%)`;
+                    }
+                }
+            };
+            joyZone.addEventListener('touchend', resetJoystick);
+            joyZone.addEventListener('touchcancel', resetJoystick);
+
+            function updateJoystick(touch) {
+                const rect = joyZone.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                let dx = touch.clientX - centerX;
+                let dy = touch.clientY - centerY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > maxRadius) {
+                    dx = (dx / dist) * maxRadius;
+                    dy = (dy / dist) * maxRadius;
+                }
+
+                joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                input.joyX = dx / maxRadius;
+                input.joyY = dy / maxRadius;
+            }
+
+            // Tombol Lompat Mobile
+            const btnJump = document.getElementById('btn-mobile-jump');
+            btnJump.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                triggerJump();
+            });
+            btnJump.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                triggerJump();
+            });
+        }
+
+        function triggerJump() {
+            if (!gameState.isPlaying || gameState.isWon) return;
+            if (gameState.mode === 'race') {
+                // Di mode balap, tombol lompat/spasi berfungsi sebagai Turbo Boost singkat jika kecepatan tinggi
+                if (raceState.active && raceState.countdown <= 0 && raceState.playerSpeed > 15) {
+                    const stats = getPlayerBikeStats();
+                    raceState.playerSpeed = Math.min(stats.maxSpeed * 1.15, raceState.playerSpeed + 6);
+                    audio.playJump();
+                }
+                return;
+            }
+            if (playerPhysics.isGrounded) {
+                playerPhysics.velocity.y = playerPhysics.jumpForce;
+                playerPhysics.isGrounded = false;
+                playerPhysics.onMovingPlatform = null;
+                audio.playJump();
+            }
+        }
+
+        // --- 8. UPDATE FISIKA, DETEKSI TABRAKAN & ANIMASI ---
+        function updatePhysics(dt) {
+            // Batasi dt agar tidak lompat ekstrem saat tab tidak aktif
+            dt = Math.min(dt, 0.05);
+
+            // Jika sedang di Mode Balap Motor, jalankan fisika balapan
+            if (gameState.mode === 'race') {
+                updateRacePhysics(dt);
+                return;
+            }
+
+            // Terapkan kemampuan kecepatan lari Obby karakter (misal Gojo)
+            const charData = CHARACTER_ROSTER[gameState.selectedCharacter] || CHARACTER_ROSTER.sasuke;
+            const activeRunSpeed = playerPhysics.speed * (charData.runSpeedMult || 1.0);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Update Platform Bergerak
+            movingPlatforms.forEach(plat => {
+                const prevPos = plat.mesh.position.clone();
+                const offset = Math.sin(elapsed * plat.moveSpeed + plat.moveOffset) * plat.moveRange;
+
+                if (plat.moveAxis === 'x') {
+                    plat.mesh.position.x = plat.initialPos.x + offset;
+                } else if (plat.moveAxis === 'y') {
+                    plat.mesh.position.y = plat.initialPos.y + offset;
+                } else if (plat.moveAxis === 'z') {
+                    plat.mesh.position.z = plat.initialPos.z + offset;
+                }
+
+                plat.deltaMove.subVectors(plat.mesh.position, prevPos);
+                plat.x = plat.mesh.position.x;
+                plat.y = plat.mesh.position.y;
+                plat.z = plat.mesh.position.z;
+            });
+
+            if (!gameState.isPlaying || gameState.isWon) return;
+
+            // Update Timer Game
+            gameState.elapsedTime += dt;
+            updateTimerDisplay();
+
+            // 2. Ikuti pergerakan platform jika pemain berdiri di atasnya
+            if (playerPhysics.isGrounded && playerPhysics.onMovingPlatform) {
+                playerPhysics.position.add(playerPhysics.onMovingPlatform.deltaMove);
+            }
+
+            // 3. Hitung Arah Gerakan Relatif terhadap Kamera
+            let moveForward = (input.forward ? 1 : 0) - (input.backward ? 1 : 0) - input.joyY;
+            let moveRight = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.joyX;
+
+            // Normalisasi vektor input
+            const inputLen = Math.hypot(moveForward, moveRight);
+            if (inputLen > 1) {
+                moveForward /= inputLen;
+                moveRight /= inputLen;
+            }
+
+            const forwardVec = new THREE.Vector3(-Math.sin(cameraControl.yaw), 0, -Math.cos(cameraControl.yaw));
+            const rightVec = new THREE.Vector3(Math.cos(cameraControl.yaw), 0, -Math.sin(cameraControl.yaw));
+
+            const moveDir = new THREE.Vector3()
+                .addScaledVector(forwardVec, moveForward)
+                .addScaledVector(rightVec, moveRight);
+
+            playerPhysics.velocity.x = moveDir.x * activeRunSpeed;
+            playerPhysics.velocity.z = moveDir.z * activeRunSpeed;
+
+            // Gravitasi
+            playerPhysics.velocity.y += playerPhysics.gravity * dt;
+
+            // Terapkan perpindahan horizontal dulu, lalu cek tabrakan samping
+            playerPhysics.position.x += playerPhysics.velocity.x * dt;
+            playerPhysics.position.z += playerPhysics.velocity.z * dt;
+
+            // Terapkan perpindahan vertikal, lalu cek pijakan platform
+            const prevY = playerPhysics.position.y;
+            playerPhysics.position.y += playerPhysics.velocity.y * dt;
+
+            playerPhysics.isGrounded = false;
+            playerPhysics.onMovingPlatform = null;
+
+            const r = playerPhysics.radius * 0.7;
+            for (let i = 0; i < platforms.length; i++) {
+                const p = platforms[i];
+                const halfW = p.w / 2;
+                const halfH = p.h / 2;
+                const halfD = p.d / 2;
+
+                const withinX = Math.abs(playerPhysics.position.x - p.x) < (halfW + r);
+                const withinZ = Math.abs(playerPhysics.position.z - p.z) < (halfD + r);
+                const topY = p.y + halfH;
+                const botY = p.y - halfH;
+
+                if (withinX && withinZ) {
+                    // Mendarat di atas platform saat jatuh ke bawah
+                    if (playerPhysics.velocity.y <= 0 && prevY >= topY - 0.35 && playerPhysics.position.y <= topY + 0.08) {
+                        playerPhysics.position.y = topY;
+                        playerPhysics.velocity.y = 0;
+                        playerPhysics.isGrounded = true;
+                        if (p.isMoving) {
+                            playerPhysics.onMovingPlatform = p;
+                        }
+                    } else if (playerPhysics.position.y < topY - 0.1 && (playerPhysics.position.y + playerPhysics.height) > botY + 0.1) {
+                        // Dorong keluar dari sisi samping platform
+                        const overlapX = (halfW + r) - Math.abs(playerPhysics.position.x - p.x);
+                        const overlapZ = (halfD + r) - Math.abs(playerPhysics.position.z - p.z);
+                        if (overlapX < overlapZ) {
+                            playerPhysics.position.x += (playerPhysics.position.x >= p.x ? overlapX : -overlapX);
+                        } else {
+                            playerPhysics.position.z += (playerPhysics.position.z >= p.z ? overlapZ : -overlapZ);
+                        }
+                    }
+                }
+            }
+
+            // 8. Cek Kalah / Menang Misi GTA 6 (Mengalahkan semua musuh tiap tahap)
+            if (gameState.elapsedTime > 0 && enemiesList.length > 0) {
+                const allDefeated = enemiesList.every(en => !en.alive);
+                if (allDefeated && !gameState.isWon) {
+                    if (missionStage < totalMissionStages) {
+                        missionStage++;
+                        gameState.coins += 8;
+                        updateHUD();
+                        audio.playCheckpoint();
+                        spawnMissionWave(missionStage);
+                    } else {
+                        gameState.coins += 15;
+                        updateHUD();
+                        triggerVictory();
+                    }
+                }
+            }
+
+            // 4. Cek Tabrakan dengan Balok Lava Merah
+            for (let i = 0; i < lavaBlocks.length; i++) {
+                const l = lavaBlocks[i];
+                const withinX = Math.abs(playerPhysics.position.x - l.x) < (l.w / 2 + r * 0.8);
+                const withinY = playerPhysics.position.y < (l.y + l.h / 2 + 0.15) && (playerPhysics.position.y + playerPhysics.height) > (l.y - l.h / 2);
+                const withinZ = Math.abs(playerPhysics.position.z - l.z) < (l.d / 2 + r * 0.8);
+
+                if (withinX && withinY && withinZ) {
+                    audio.playOof();
+                    respawnPlayer("🔥 Terkena Lava! Kembali ke Checkpoint");
+                    return;
+                }
+            }
+
+            // 5. Cek Jika Jatuh ke Jurang Bawah
+            if (playerPhysics.position.y < -15) {
+                audio.playOof();
+                respawnPlayer("💨 Jatuh! Kembali ke Checkpoint");
+                return;
+            }
+
+            // 6. Cek Aktivasi Checkpoint
+            checkpoints.forEach(cp => {
+                if (!cp.activated) {
+                    const dist = playerPhysics.position.distanceTo(cp.position);
+                    if (dist < 2.4) {
+                        cp.activated = true;
+                        cp.flagMesh.material.color.setHex(0x22c55e); // Ubah bendera jadi hijau
+                        gameState.spawnPoint.copy(cp.position).add(new THREE.Vector3(0, 1, 0));
+                        gameState.currentStage = Math.max(gameState.currentStage, cp.stageNum);
+                        updateHUD();
+                        audio.playCheckpoint();
+                        showToast(`🚩 Checkpoint Tahap ${cp.stageNum} Tercapai!`);
+                    }
+                }
+            });
+
+            // 7. Cek Pengumpulan Koin Emas
+            coinsList.forEach(coin => {
+                if (!coin.collected) {
+                    const coinPos = coin.mesh.position;
+                    const playerCenter = new THREE.Vector3(
+                        playerPhysics.position.x,
+                        playerPhysics.position.y + 1.5,
+                        playerPhysics.position.z
+                    );
+                    if (playerCenter.distanceTo(coinPos) < 1.65) {
+                        coin.collected = true;
+                        coin.mesh.visible = false;
+                        gameState.coins++;
+                        updateHUD();
+                        audio.playCoin();
+                    }
+                }
+            });
+
+            // 8. Cek Garis Finis (Kemenangan)
+            if (finishPad) {
+                const distToFinish = playerPhysics.position.distanceTo(finishPad.position);
+                if (distToFinish < 4.2 && !gameState.isWon) {
+                    triggerVictory();
+                }
+            }
+
+            // 9. Sinkronisasi Mesh Karakter & Animasi Anggota Tubuh
+            playerGroup.position.copy(playerPhysics.position);
+
+            const horizSpeed = Math.hypot(playerPhysics.velocity.x, playerPhysics.velocity.z);
+            if (horizSpeed > 0.5) {
+                // Rotasi halus karakter menghadap arah gerak
+                const targetAngle = Math.atan2(playerPhysics.velocity.x, playerPhysics.velocity.z);
+                let angleDiff = targetAngle - playerPhysics.facingAngle;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                playerPhysics.facingAngle += angleDiff * 12 * dt;
+                playerGroup.rotation.y = playerPhysics.facingAngle;
+            }
+
+            animateCharacterLimbs(dt, horizSpeed);
+        }
+
+        function animateCharacterLimbs(dt, horizSpeed) {
+            if (!playerPhysics.isGrounded) {
+                // Pose melompat khas Roblox (tangan terangkat ke atas)
+                leftArmPivot.rotation.x = THREE.MathUtils.lerp(leftArmPivot.rotation.x, -Math.PI * 0.75, 12 * dt);
+                rightArmPivot.rotation.x = THREE.MathUtils.lerp(rightArmPivot.rotation.x, -Math.PI * 0.75, 12 * dt);
+                leftLegPivot.rotation.x = THREE.MathUtils.lerp(leftLegPivot.rotation.x, 0.35, 10 * dt);
+                rightLegPivot.rotation.x = THREE.MathUtils.lerp(rightLegPivot.rotation.x, -0.35, 10 * dt);
+            } else if (horizSpeed > 0.5) {
+                // Ayunan kaki & tangan saat berjalan/berlari
+                playerPhysics.walkCycle += dt * horizSpeed * 1.15;
+                const swing = Math.sin(playerPhysics.walkCycle) * 0.75;
+                leftLegPivot.rotation.x = swing;
+                rightLegPivot.rotation.x = -swing;
+                leftArmPivot.rotation.x = -swing * 0.85;
+                rightArmPivot.rotation.x = swing * 0.85;
+            } else {
+                // Pose diam (idle)
+                leftLegPivot.rotation.x = THREE.MathUtils.lerp(leftLegPivot.rotation.x, 0, 10 * dt);
+                rightLegPivot.rotation.x = THREE.MathUtils.lerp(rightLegPivot.rotation.x, 0, 10 * dt);
+                leftArmPivot.rotation.x = THREE.MathUtils.lerp(leftArmPivot.rotation.x, 0, 10 * dt);
+                rightArmPivot.rotation.x = THREE.MathUtils.lerp(rightArmPivot.rotation.x, 0, 10 * dt);
+            }
+        }
+
+        function updateWorldAnimations() {
+            const t = clock.getElapsedTime();
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            if (gameState.mode === 'obby') {
+                // Putar koin emas
+                coinsList.forEach(coin => {
+                    if (!coin.collected) {
+                        coin.mesh.rotation.y = t * 2.8 + coin.phase;
+                        coin.mesh.position.y = coin.baseY + Math.sin(t * 3 + coin.phase) * 0.18;
+                    }
+                });
+
+                // Update proyektil skill (Chidori, Rasengan, Kamehameha, Hollow Purple, Mikey Kick)
+                for (let i = skillProjectiles.length - 1; i >= 0; i--) {
+                    const sp = skillProjectiles[i];
+                    sp.life -= dt;
+                    sp.mesh.position.addScaledVector(sp.dir, sp.speed * dt);
+                    sp.mesh.rotation.y += 12 * dt;
+
+                    let hitAny = false;
+                    enemiesList.forEach(en => {
+                        if (!en.alive) return;
+                        const dist = sp.mesh.position.distanceTo(
+                            new THREE.Vector3(en.group.position.x, en.group.position.y + 1.6, en.group.position.z)
+                        );
+                        if (dist < sp.radius + 1.35) {
+                            en.hp -= sp.damage;
+                            hitAny = true;
+                            audio.playHit();
+                            const ratio = Math.max(0, en.hp / en.maxHp);
+                            en.hpBar.scale.x = Math.max(0.01, ratio);
+
+                            if (en.hp <= 0 && en.alive) {
+                                en.alive = false;
+                                en.group.visible = false;
+                                missionKills++;
+                                gameState.coins += 4;
+                                updateHUD();
+                                showToast(`💀 Musuh Ditumbangkan! (+4 🪙)`);
+                            }
+                        }
+                    });
+
+                    if (hitAny || sp.life <= 0) {
+                        scene.remove(sp.mesh);
+                        skillProjectiles.splice(i, 1);
+                    }
+                }
+
+                // Gerak & serangan musuh jalanan GTA 6 ke arah pemain
+                enemiesList.forEach(en => {
+                    if (!en.alive || !gameState.isPlaying || gameState.isWon) return;
+                    const toPlayer = new THREE.Vector3(
+                        playerPhysics.position.x - en.group.position.x,
+                        0,
+                        playerPhysics.position.z - en.group.position.z
+                    );
+                    const dist = toPlayer.length();
+                    if (dist < 42 && dist > 2.2) {
+                        toPlayer.normalize();
+                        en.group.position.addScaledVector(toPlayer, 4.2 * dt);
+                        en.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+                    }
+                    en.attackCooldown = Math.max(0, en.attackCooldown - dt);
+                    if (dist < 2.5 && en.attackCooldown <= 0) {
+                        en.attackCooldown = 1.4;
+                        audio.playOof();
+                        showToast("⚠️ Hati-hati! Serang balik pakai tombol F / Klik!");
+                    }
+                });
+            }
+
+            // Animasi partikel konfeti kemenangan
+            confettiParticles.forEach(p => {
+                p.mesh.position.add(p.vel);
+                p.vel.y -= 0.015;
+                p.mesh.rotation.x += 0.08;
+                p.mesh.rotation.y += 0.08;
+            });
+        }
+
+        // --- 8B. FISIKA & LOGIKA BALAP MOTOR MODIFAN ---
+        function updateRacePhysics(dt) {
+            if (!gameState.isPlaying || raceState.finished) return;
+
+            // Hitung mundur sebelum lampu hijau (3..2..1..GAS!)
+            if (raceState.countdown > 0) {
+                raceState.countdown -= dt;
+                const cdEl = document.getElementById('race-countdown');
+                const cdText = document.getElementById('race-countdown-text');
+                cdEl.classList.remove('hidden');
+
+                if (raceState.countdown > 2) {
+                    cdText.textContent = "3";
+                    cdText.className = "font-roblox text-7xl sm:text-8xl font-bold text-red-500 drop-shadow-[0_6px_0_rgba(0,0,0,0.85)]";
+                } else if (raceState.countdown > 1) {
+                    cdText.textContent = "2";
+                    cdText.className = "font-roblox text-7xl sm:text-8xl font-bold text-amber-400 drop-shadow-[0_6px_0_rgba(0,0,0,0.85)]";
+                } else if (raceState.countdown > 0) {
+                    cdText.textContent = "1";
+                    cdText.className = "font-roblox text-7xl sm:text-8xl font-bold text-yellow-300 drop-shadow-[0_6px_0_rgba(0,0,0,0.85)]";
+                } else {
+                    cdText.textContent = "GAS!! 🏁";
+                    cdText.className = "font-roblox text-6xl sm:text-8xl font-bold text-emerald-400 drop-shadow-[0_6px_0_rgba(0,0,0,0.85)]";
+                    audio.playCheckpoint();
+                    setTimeout(() => cdEl.classList.add('hidden'), 650);
+                }
+                return;
+            }
+
+            gameState.elapsedTime += dt;
+            const stats = getPlayerBikeStats();
+
+            // Input Gas (W / Panah Atas / Joystick Atas / Auto-Gas lembut di mobile jika disentuh)
+            const gasInput = (input.forward ? 1 : 0) + Math.max(0, -input.joyY);
+            const brakeInput = (input.backward ? 1 : 0) + Math.max(0, input.joyY);
+            const steerInput = ((input.left ? 1 : 0) - (input.right ? 1 : 0)) - input.joyX;
+
+            // Gaya Tiduran Superman otomatis menambah aerodinamika top speed sedikit
+            const supermanSpeedBonus = raceState.isSuperman ? 2.6 : 0;
+            const effectiveMaxSpeed = stats.maxSpeed + supermanSpeedBonus;
+
+            if (gasInput > 0.05) {
+                raceState.playerSpeed += stats.acceleration * Math.min(1, gasInput) * dt;
+            } else if (brakeInput > 0.05) {
+                raceState.playerSpeed -= stats.acceleration * 1.4 * dt;
+            } else {
+                // Perlambatan alami engine brake
+                raceState.playerSpeed -= 8 * dt;
+            }
+
+            raceState.playerSpeed = Math.max(0, Math.min(effectiveMaxSpeed, raceState.playerSpeed));
+            raceState.playerZ += raceState.playerSpeed * dt;
+
+            // Belok Kiri-Kanan di lintasan balap + efek miring (cornering lean)
+            const steerSpeed = 9.5 + (gameState.upgrades.nitro - 1) * 1.1;
+            raceState.playerX += steerInput * steerSpeed * dt;
+            raceState.playerX = Math.max(-6.6, Math.min(6.6, raceState.playerX));
+
+            // Animasi Standing (Wheelie) & Tiduran Superman
+            const targetWheelie = (raceState.isWheeling && raceState.playerSpeed > 4) ? -0.36 : 0;
+            raceState.wheelieAngle = THREE.MathUtils.lerp(raceState.wheelieAngle, targetWheelie, 8 * dt);
+
+            const targetSuperman = (raceState.isSuperman && raceState.playerSpeed > 5) ? 1 : 0;
+            raceState.supermanBlend = THREE.MathUtils.lerp(raceState.supermanBlend, targetSuperman, 8 * dt);
+
+            if (raceState.playerBikeGroup) {
+                raceState.playerBikeGroup.position.set(raceState.playerX, 0, raceState.playerZ);
+                raceState.playerBikeGroup.rotation.x = raceState.wheelieAngle;
+                raceState.playerBikeGroup.rotation.z = THREE.MathUtils.lerp(
+                    raceState.playerBikeGroup.rotation.z,
+                    -steerInput * 0.25,
+                    10 * dt
+                );
+
+                // Pose Tiduran Superman: tubuh membungkuk horisontal ke depan & tangan menjulur ke depan
+                const rider = raceState.playerBikeGroup.children.find(c => c.userData && c.userData.bodyPivot);
+                if (rider && rider.userData.bodyPivot) {
+                    const pivot = rider.userData.bodyPivot;
+                    pivot.position.y = raceState.supermanBlend * 0.72;
+                    pivot.position.z = raceState.supermanBlend * 0.45;
+                    pivot.rotation.x = raceState.supermanBlend * (Math.PI * 0.42);
+                    if (rider.userData.arms) {
+                        rider.userData.arms[0].rotation.x = THREE.MathUtils.lerp(-Math.PI / 3, -Math.PI * 0.15, raceState.supermanBlend);
+                        rider.userData.arms[1].rotation.x = THREE.MathUtils.lerp(-Math.PI / 3, -Math.PI * 0.15, raceState.supermanBlend);
+                    }
+                }
+
+                // Putar roda motor
+                if (raceState.playerBikeGroup.userData.wheels) {
+                    raceState.playerBikeGroup.userData.wheels.forEach(w => {
+                        w.rotation.x += raceState.playerSpeed * dt * 1.8;
+                    });
+                }
+            }
+
+            // Update suara knalpot sangar berdasarkan kecepatan, standing, dan superman
+            audio.updateExhaustSound(
+                raceState.playerSpeed / Math.max(1, effectiveMaxSpeed),
+                raceState.isWheeling,
+                raceState.isSuperman,
+                true
+            );
+
+            // Animasi penonton melompat bersorak di pinggir sirkuit
+            if (raceState.crowdGroup) {
+                const t = clock.getElapsedTime();
+                raceState.crowdGroup.children.forEach(child => {
+                    if (child.userData && typeof child.userData.phase === 'number') {
+                        child.position.y = 1.4 + Math.abs(Math.sin(t * 7 + child.userData.phase)) * 0.45;
+                    }
+                });
+            }
+
+            // Pergerakan AI Lawan (Naruto)
+            raceState.aiSpeed += raceState.aiAccel * dt;
+            raceState.aiSpeed = Math.min(raceState.aiTargetMaxSpeed, raceState.aiSpeed);
+            raceState.aiZ += raceState.aiSpeed * dt;
+
+            if (raceState.aiBikeGroup) {
+                raceState.aiBikeGroup.position.set(raceState.aiX, 0, raceState.aiZ);
+                if (raceState.aiBikeGroup.userData.wheels) {
+                    raceState.aiBikeGroup.userData.wheels.forEach(w => {
+                        w.rotation.x += raceState.aiSpeed * dt * 1.8;
+                    });
+                }
+            }
+
+            // Update HUD Balapan (Posisi 1st/2nd, Koin, Speed KM/H)
+            const isLeading = raceState.playerZ >= raceState.aiZ;
+            document.getElementById('hud-stage').textContent = isLeading ? "1st 🥇" : "2nd 🥈";
+            document.getElementById('hud-timer').textContent = `${Math.round(raceState.playerSpeed * 3.2)} KM/H`;
+
+            // Cek Garis Finis Balapan
+            if (raceState.playerZ >= raceState.trackLength || raceState.aiZ >= raceState.trackLength) {
+                finishRace(raceState.playerZ >= raceState.aiZ);
+            }
+        }
+
+        function finishRace(playerWon) {
+            raceState.finished = true;
+            gameState.isWon = true;
+            raceState.isWheeling = false;
+            raceState.isSuperman = false;
+            audio.updateExhaustSound(0, false, false, false);
+            updateHUD();
+            updateMenuLockUI();
+            updateGarageUI();
+
+            if (playerWon) {
+                audio.playWin();
+                spawnConfetti(raceState.playerBikeGroup.position);
+            } else {
+                audio.playOof();
+            }
+
+            const playerSpec = BIKE_SPECS[gameState.selectedBike];
+            const aiSpec = BIKE_SPECS[raceState.aiBikeId];
+
+            document.getElementById('race-result-icon').textContent = playerWon ? "🥇" : "🥈";
+            document.getElementById('race-result-title').textContent = playerWon ? "JUARA 1!" : "KALAH TIPIS!";
+            document.getElementById('race-result-title').className = playerWon
+                ? "font-roblox text-3xl sm:text-4xl font-bold text-amber-300 mb-1"
+                : "font-roblox text-3xl sm:text-4xl font-bold text-rose-400 mb-1";
+
+            document.getElementById('race-result-desc').textContent = playerWon
+                ? `${gameState.username} dengan ${playerSpec.shortName} berhasil mengalahkan Naruto!`
+                : `Naruto memakai ${aiSpec.shortName} lebih cepat! Upgrade motormu di bengkel!`;
+
+            document.getElementById('race-res-player-bike').textContent = playerSpec.name;
+            document.getElementById('race-res-ai-bike').textContent = aiSpec.name;
+            const reward = playerWon ? 15 : 5;
+            gameState.coins += reward;
+            updateHUD();
+            document.getElementById('race-res-reward').textContent = `+${reward} 🪙 (Total: ${gameState.coins})`;
+
+            setTimeout(() => {
+                document.getElementById('modal-race-result').classList.remove('hidden');
+            }, 500);
+        }
+
+        function updateCamera() {
+            if (gameState.mode === 'race' && raceState.playerBikeGroup) {
+                // Kamera dinamis mengikuti motor dari belakang saat balapan
+                const bikePos = raceState.playerBikeGroup.position;
+                const speedZoom = (raceState.playerSpeed / 45) * 1.8;
+                camera.position.lerp(
+                    new THREE.Vector3(bikePos.x * 0.65, 4.4, bikePos.z - 8.5 - speedZoom),
+                    0.18
+                );
+                camera.lookAt(new THREE.Vector3(bikePos.x * 0.5, 1.6, bikePos.z + 14));
+                return;
+            }
+
+            const targetCenter = new THREE.Vector3(
+                playerPhysics.position.x,
+                playerPhysics.position.y + 2.2,
+                playerPhysics.position.z
+            );
+
+            const offsetX = cameraControl.distance * Math.sin(cameraControl.yaw) * Math.cos(cameraControl.pitch);
+            const offsetY = cameraControl.distance * Math.sin(cameraControl.pitch);
+            const offsetZ = cameraControl.distance * Math.cos(cameraControl.yaw) * Math.cos(cameraControl.pitch);
+
+            camera.position.set(
+                targetCenter.x + offsetX,
+                targetCenter.y + offsetY,
+                targetCenter.z + offsetZ
+            );
+            camera.lookAt(targetCenter);
+        }
+
+        // --- 9. MANAJEMEN STATUS GAME, RESPAWN & UI ---
+        function respawnPlayer(message) {
+            if (gameState.mode === 'race') {
+                startRaceMode();
+                if (message) showToast("🔄 Balapan Diulang dari Start!");
+                return;
+            }
+            playerPhysics.position.copy(gameState.spawnPoint);
+            playerPhysics.velocity.set(0, 0, 0);
+            playerPhysics.isGrounded = false;
+            playerPhysics.onMovingPlatform = null;
+            if (message) showToast(message);
+        }
+
+        function triggerVictory() {
+            gameState.isWon = true;
+            gameState.obbyCompleted = true; // Buka kunci mode balap motor!
+            audio.playWin();
+            spawnConfetti(playerPhysics.position);
+
+            updateMenuLockUI();
+            updateGarageUI();
+
+            document.getElementById('win-username').textContent = `🥷 ${gameState.username}`;
+            document.getElementById('win-time').textContent = formatTime(gameState.elapsedTime);
+            document.getElementById('win-coins').textContent = `${gameState.coins} 🪙`;
+
+            setTimeout(() => {
+                document.getElementById('modal-win').classList.remove('hidden');
+            }, 600);
+        }
+
+        function spawnConfetti(originPos) {
+            const center = originPos || playerPhysics.position;
+            const colors = [0xfbbf24, 0x34d399, 0x60a5fa, 0xf472b6, 0xa78bfa];
+            const geo = new THREE.BoxGeometry(0.28, 0.28, 0.08);
+
+            for (let i = 0; i < 90; i++) {
+                const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.copy(center).add(new THREE.Vector3(0, 3, 0));
+                scene.add(mesh);
+
+                confettiParticles.push({
+                    mesh,
+                    vel: new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.45,
+                        Math.random() * 0.45 + 0.2,
+                        (Math.random() - 0.5) * 0.45
+                    )
+                });
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(text) {
+            const banner = document.getElementById('toast-banner');
+            const content = document.getElementById('toast-content');
+            content.textContent = text;
+
+            banner.classList.remove('opacity-0', '-translate-y-4');
+            banner.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'translate-y-0');
+                banner.classList.add('opacity-0', '-translate-y-4');
+            }, 2200);
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateTimerDisplay() {
+            if (gameState.mode === 'obby') {
+                document.getElementById('hud-icon-stage').textContent = '🎯';
+                document.getElementById('hud-label-stage').textContent = 'Misi';
+                document.getElementById('hud-stage').textContent = `${missionStage}/${totalMissionStages} (${missionKills}/${missionTargetKills})`;
+            }
+            document.getElementById('hud-timer').textContent = formatTime(gameState.elapsedTime);
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-coins').textContent = `${gameState.coins}`;
+            document.getElementById('menu-coin-balance').textContent = `${gameState.coins}`;
+            document.getElementById('garage-coin-balance').textContent = `${gameState.coins}`;
+            const charCoinEl = document.getElementById('char-coin-balance');
+            if (charCoinEl) charCoinEl.textContent = `${gameState.coins}`;
+
+            if (gameState.mode === 'obby') {
+                document.getElementById('hud-icon-stage').textContent = '🚩';
+                document.getElementById('hud-label-stage').textContent = 'Tahap';
+                document.getElementById('hud-stage').textContent = `${gameState.currentStage} / ${gameState.totalStages}`;
+
+                document.getElementById('hud-icon-timer').textContent = '⏱️';
+                document.getElementById('hud-label-timer').textContent = 'Waktu';
+                updateTimerDisplay();
+
+                document.getElementById('mobile-action-icon').textContent = '⬆️';
+                document.getElementById('mobile-action-label').textContent = 'LOMPAT';
+            } else {
+                document.getElementById('hud-icon-stage').textContent = '🏁';
+                document.getElementById('hud-label-stage').textContent = 'Posisi';
+                document.getElementById('hud-stage').textContent = '1st 🥇';
+
+                document.getElementById('hud-icon-timer').textContent = '⚡';
+                document.getElementById('hud-label-timer').textContent = 'Speed';
+                document.getElementById('hud-timer').textContent = '0 KM/H';
+
+                document.getElementById('mobile-action-icon').textContent = '🔥';
+                document.getElementById('mobile-action-label').textContent = 'BOOST';
+            }
+        }
+
+        // Memperbarui status terkunci / terbuka pada kartu Mode Balap Motor
+        function updateMenuLockUI() {
+            const card = document.getElementById('card-race-mode');
+            const badge = document.getElementById('badge-race-lock');
+            const desc = document.getElementById('desc-race-lock');
+            const btn = document.getElementById('btn-open-race');
+            const iconBtn = document.getElementById('icon-race-btn');
+            const textBtn = document.getElementById('text-race-btn');
+
+            if (gameState.obbyCompleted) {
+                card.className = "bg-black/40 border border-amber-400/60 rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden";
+                badge.className = "px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold";
+                badge.textContent = "🔓 TERBUKA";
+                desc.innerHTML = "Pilih <b>Aerox, Vario, atau Mio</b> lalu balapan melawan Naruto!";
+                btn.className = "rblx-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-roblox font-bold text-sm tracking-wide cursor-pointer flex items-center justify-center gap-1.5";
+                iconBtn.textContent = "🏁";
+                textBtn.textContent = "MODE BALAP";
+            } else {
+                card.className = "bg-black/40 border border-neutral-600/60 rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden";
+                badge.className = "px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold";
+                badge.textContent = "🔒 TERKUNCI";
+                desc.innerHTML = "Selesaikan <b>Misi GTA 6</b> terlebih dahulu untuk membuka balapan Aerox, Vario & Mio lawan Naruto!";
+                btn.className = "rblx-btn w-full py-2.5 rounded-xl bg-neutral-700 text-neutral-300 font-roblox font-bold text-sm tracking-wide cursor-pointer flex items-center justify-center gap-1.5";
+                iconBtn.textContent = "🔒";
+                textBtn.textContent = "SELESAIKAN MISI";
+            }
+        }
+
+        function getUpgradeCost(level) {
+            return level * 5;
+        }
+
+        function buyBikeUpgrade(partKey) {
+            const currentLvl = gameState.upgrades[partKey];
+            if (currentLvl >= 5) {
+                showToast("⭐ Sudah mencapai Level Maksimal (Lv. 5)!");
+                return;
+            }
+            const cost = getUpgradeCost(currentLvl);
+            if (gameState.coins < cost) {
+                audio.playOof();
+                showToast(`❌ Koin kurang! Butuh ${cost} koin untuk upgrade.`);
+                return;
+            }
+            gameState.coins -= cost;
+            gameState.upgrades[partKey] = currentLvl + 1;
+            audio.playCoin();
+            updateHUD();
+            updateGarageUI();
+            showToast(`🔧 Upgrade berhasil ke Lv. ${gameState.upgrades[partKey]}!`);
+        }
+
+        function updateGarageUI() {
+            const stats = getPlayerBikeStats();
+            document.getElementById('garage-total-speed').textContent = `Kecepatan: ${stats.displayKmh} KM/H`;
+
+            const borderMap = {
+                aerox: 'border-sky-400',
+                vario: 'border-red-400',
+                mio: 'border-yellow-400'
+            };
+
+            document.querySelectorAll('.bike-card').forEach(card => {
+                const bikeId = card.getAttribute('data-bike');
+                const isSelected = bikeId === gameState.selectedBike;
+                card.classList.remove('border-sky-400', 'border-red-400', 'border-yellow-400', 'border-white/15');
+                card.classList.add(isSelected ? (borderMap[bikeId] || 'border-sky-400') : 'border-white/15');
+                const tag = card.querySelector('.bike-selected-tag');
+                if (tag) tag.classList.toggle('hidden', !isSelected);
+            });
+
+            const parts = [
+                { key: 'engine', lvlId: 'lvl-engine', btnId: 'btn-upg-engine' },
+                { key: 'accel', lvlId: 'lvl-accel', btnId: 'btn-upg-accel' },
+                { key: 'nitro', lvlId: 'lvl-nitro', btnId: 'btn-upg-nitro' }
+            ];
+
+            parts.forEach(p => {
+                const lvl = gameState.upgrades[p.key];
+                const lvlEl = document.getElementById(p.lvlId);
+                const btnEl = document.getElementById(p.btnId);
+                if (lvlEl) lvlEl.textContent = `Lv. ${lvl} / 5`;
+                if (btnEl) {
+                    if (lvl >= 5) {
+                        btnEl.textContent = "MAX LVL";
+                        btnEl.disabled = true;
+                    } else {
+                        btnEl.textContent = `🪙 ${getUpgradeCost(lvl)} UPGRADE`;
+                        btnEl.disabled = false;
+                    }
+                }
+            });
+
+            const btnStartRace = document.getElementById('btn-start-race-from-garage');
+            if (btnStartRace) {
+                btnStartRace.textContent = gameState.obbyCompleted
+                    ? "🏁 GAS BALAPAN LAWAN NARUTO!"
+                    : "🔒 SELESAIKAN MISI GTA 6 DULU";
+            }
+        }
+
+        function applyUsernameFromInput() {
+            const inputEl = document.getElementById('input-username');
+            const raw = inputEl ? inputEl.value.trim() : "";
+            const finalName = raw || "SasukeUchiha";
+            gameState.username = finalName;
+            const hudNameEl = document.getElementById('hud-username');
+            if (hudNameEl) hudNameEl.textContent = finalName;
+            updatePlayerNameTag(finalName);
+            return finalName;
+        }
+
+        // Merender daftar karakter yang bisa dibeli & dipilih di Toko Karakter
+        function renderCharacterShop() {
+            const grid = document.getElementById('character-shop-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            Object.values(CHARACTER_ROSTER).forEach(char => {
+                const isOwned = gameState.ownedCharacters.includes(char.id);
+                const isSelected = gameState.selectedCharacter === char.id;
+
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+                    isSelected
+                        ? 'bg-purple-500/20 border-purple-400'
+                        : 'bg-black/45 border-white/15'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-roblox font-bold text-base ${char.badgeColor}">${char.name}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-neutral-200 font-bold">${char.title}</span>
+                        </div>
+                        <div class="text-[11px] font-bold text-amber-300 mb-1">⚡ Skill: ${char.abilityName}</div>
+                        <p class="text-[11px] text-neutral-300 leading-snug mb-3">${char.abilityDesc}</p>
+                    </div>
+                    <button data-char-id="${char.id}" class="btn-char-action rblx-btn w-full py-2 rounded-xl font-roblox font-bold text-xs cursor-pointer ${
+                        isSelected
+                            ? 'bg-emerald-500 text-neutral-950'
+                            : isOwned
+                                ? 'bg-sky-500 hover:bg-sky-400 text-neutral-950'
+                                : gameState.coins >= char.price
+                                    ? 'bg-amber-400 hover:bg-amber-300 text-neutral-950'
+                                    : 'bg-neutral-700 text-neutral-400'
+                    }">
+                        ${isSelected ? '✓ SEDANG DIGUNAKAN' : isOwned ? 'PAKAI KARAKTER' : `🪙 BELI (${char.price} KOIN)`}
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+
+            grid.querySelectorAll('.btn-char-action').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const charId = btn.getAttribute('data-char-id');
+                    handleCharacterAction(charId);
+                });
+            });
+        }
+
+        function handleCharacterAction(charId) {
+            const char = CHARACTER_ROSTER[charId];
+            if (!char) return;
+
+            if (gameState.ownedCharacters.includes(charId)) {
+                gameState.selectedCharacter = charId;
+                audio.playCheckpoint();
+                rebuildActiveCharacterVisual();
+                renderCharacterShop();
+                updateGarageUI();
+                showToast(`🦸 ${char.name} aktif! Skill: ${char.abilityName}`);
+                return;
+            }
+
+            if (gameState.coins < char.price) {
+                audio.playOof();
+                showToast(`❌ Koin kurang! Butuh ${char.price} koin untuk membeli ${char.name}.`);
+                return;
+            }
+
+            gameState.coins -= char.price;
+            gameState.ownedCharacters.push(charId);
+            gameState.selectedCharacter = charId;
+            audio.playWin();
+            updateHUD();
+            rebuildActiveCharacterVisual();
+            renderCharacterShop();
+            updateGarageUI();
+            showToast(`🎉 Berhasil membeli ${char.name}!`);
+        }
+
+        function rebuildActiveCharacterVisual() {
+            const savedPos = playerPhysics.position.clone();
+            const savedRot = playerPhysics.facingAngle;
+            if (playerGroup) {
+                scene.remove(playerGroup);
+            }
+            createRobloxCharacter();
+            playerGroup.position.copy(savedPos);
+            playerGroup.rotation.y = savedRot;
+
+            if (gameState.mode === 'race' && gameState.isPlaying) {
+                startRaceMode();
+            }
+        }
+
+        function startNewGame() {
+            audio.updateExhaustSound(0, false, false, false);
+            const chosenName = applyUsernameFromInput();
+
+            audio.init();
+            gameState.mode = 'obby';
+            gameState.isPlaying = true;
+            gameState.isWon = false;
+            gameState.currentStage = 1;
+            gameState.elapsedTime = 0;
+            cameraControl.yaw = 0;
+            cameraControl.pitch = 0.35;
+
+            confettiParticles.forEach(p => scene.remove(p.mesh));
+            confettiParticles = [];
+
+            buildObbyCourse();
+            updateHUD();
+            respawnPlayer(`🌆 ${chosenName} masuk misi jalanan GTA 6! Tekan F untuk skill`);
+
+            document.getElementById('modal-start').classList.add('hidden');
+            document.getElementById('modal-win').classList.add('hidden');
+            document.getElementById('modal-garage').classList.add('hidden');
+            document.getElementById('modal-race-result').classList.add('hidden');
+            document.getElementById('hud-topbar').classList.remove('hidden');
+
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768) {
+                document.getElementById('mobile-controls').classList.remove('hidden');
+            }
+        }
+
+        function startRaceMode() {
+            if (!gameState.obbyCompleted) {
+                audio.playOof();
+                showToast("🔒 Selesaikan Misi GTA 6 dulu untuk membuka Balap Motor!");
+                return;
+            }
+
+            const chosenName = applyUsernameFromInput();
+            audio.init();
+
+            gameState.mode = 'race';
+            gameState.isPlaying = true;
+            gameState.isWon = false;
+            gameState.elapsedTime = 0;
+
+            raceState.active = true;
+            raceState.finished = false;
+            raceState.countdown = 3.2;
+
+            confettiParticles.forEach(p => scene.remove(p.mesh));
+            confettiParticles = [];
+
+            buildRaceTrack();
+            updateHUD();
+
+            const aiBikeName = BIKE_SPECS[raceState.aiBikeId].shortName;
+            const myBikeName = BIKE_SPECS[gameState.selectedBike].shortName;
+            showToast(`🏁 ${chosenName} (${myBikeName}) VS Naruto (${aiBikeName})!`);
+
+            document.getElementById('modal-start').classList.add('hidden');
+            document.getElementById('modal-win').classList.add('hidden');
+            document.getElementById('modal-garage').classList.add('hidden');
+            document.getElementById('modal-race-result').classList.add('hidden');
+            document.getElementById('hud-topbar').classList.remove('hidden');
+
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768) {
+                document.getElementById('mobile-controls').classList.remove('hidden');
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- 10. ANIMATION LOOP UTAMA ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = clock.getDelta();
+            updatePhysics(dt);
+            updateWorldAnimations();
+            updateCamera();
+
+            renderer.render(scene, camera);
+        }
+
+        // --- 11. EVENT LISTENERS TOMBOL UI ---
+        function setupUIButtons() {
+            const btnWelcomeEnter = document.getElementById('btn-welcome-enter');
+            if (btnWelcomeEnter) {
+                btnWelcomeEnter.addEventListener('click', async () => {
+                    await audio.init();
+                    audio.playCheckpoint();
+                    document.getElementById('modal-welcome').classList.add('hidden');
+                    document.getElementById('modal-start').classList.remove('hidden');
+                    showToast("🎵 Backsound aktif! Selamat datang di ABISPEED GAME");
+                });
+            }
+
+            document.getElementById('btn-play').addEventListener('click', startNewGame);
+            document.getElementById('btn-replay').addEventListener('click', startNewGame);
+
+            // Tombol Mode Balap Motor (Cek apakah Misi GTA 6 sudah tamat)
+            document.getElementById('btn-open-race').addEventListener('click', () => {
+                if (!gameState.obbyCompleted) {
+                    audio.playOof();
+                    showToast("🔒 Tamatkan Misi GTA 6 dulu untuk membuka balap motor!");
+                    return;
+                }
+                updateGarageUI();
+                document.getElementById('modal-garage').classList.remove('hidden');
+            });
+
+            // Dari Layar Menang Obby langsung ke Bengkel/Balap Motor
+            document.getElementById('btn-win-to-race').addEventListener('click', () => {
+                document.getElementById('modal-win').classList.add('hidden');
+                updateGarageUI();
+                document.getElementById('modal-garage').classList.remove('hidden');
+            });
+
+            // Tombol Buka Bengkel Upgrade dari Menu Utama maupun HUD
+            document.getElementById('btn-open-shop').addEventListener('click', () => {
+                updateGarageUI();
+                document.getElementById('modal-garage').classList.remove('hidden');
+            });
+
+            // Tombol Buka Toko Karakter
+            document.getElementById('btn-open-chars').addEventListener('click', () => {
+                updateHUD();
+                renderCharacterShop();
+                document.getElementById('modal-characters').classList.remove('hidden');
+            });
+            document.getElementById('btn-close-chars').addEventListener('click', () => {
+                document.getElementById('modal-characters').classList.add('hidden');
+            });
+            document.getElementById('btn-hud-shop').addEventListener('click', () => {
+                updateGarageUI();
+                document.getElementById('modal-garage').classList.remove('hidden');
+            });
+            document.getElementById('btn-close-garage').addEventListener('click', () => {
+                document.getElementById('modal-garage').classList.add('hidden');
+            });
+            document.getElementById('btn-garage-back-obby').addEventListener('click', startNewGame);
+            document.getElementById('btn-start-race-from-garage').addEventListener('click', startRaceMode);
+
+            // Pilihan Tipe Motor (Aerox, Vario, Mio)
+            document.querySelectorAll('.bike-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    gameState.selectedBike = card.getAttribute('data-bike');
+                    audio.playCoin();
+                    updateGarageUI();
+                    // Jika sedang di mode balap, langsung perbarui model motor
+                    if (gameState.mode === 'race' && gameState.isPlaying) {
+                        startRaceMode();
+                    }
+                });
+            });
+
+            // Tombol Upgrade Parts Motor
+            document.getElementById('btn-upg-engine').addEventListener('click', () => buyBikeUpgrade('engine'));
+            document.getElementById('btn-upg-accel').addEventListener('click', () => buyBikeUpgrade('accel'));
+            document.getElementById('btn-upg-nitro').addEventListener('click', () => buyBikeUpgrade('nitro'));
+
+            // Tombol Hasil Balapan
+            document.getElementById('btn-race-again').addEventListener('click', startRaceMode);
+            document.getElementById('btn-race-to-garage').addEventListener('click', () => {
+                document.getElementById('modal-race-result').classList.add('hidden');
+                updateGarageUI();
+                document.getElementById('modal-garage').classList.remove('hidden');
+            });
+            document.getElementById('btn-race-to-menu').addEventListener('click', () => {
+                gameState.isPlaying = false;
+                document.getElementById('modal-race-result').classList.add('hidden');
+                document.getElementById('modal-start').classList.remove('hidden');
+                updateMenuLockUI();
+            });
+
+            // Izinkan menekan Enter di kolom username untuk langsung mulai bermain
+            const usernameInput = document.getElementById('input-username');
+            if (usernameInput) {
+                usernameInput.addEventListener('keydown', (e) => {
+                    e.stopPropagation();
+                    if (e.key === 'Enter') {
+                        startNewGame();
+                    }
+                });
+            }
+
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                if (gameState.isPlaying && !gameState.isWon) {
+                    respawnPlayer("🔄 Karakter Direset ke Checkpoint!");
+                }
+            });
+
+            document.getElementById('btn-menu').addEventListener('click', () => {
+                gameState.isPlaying = false;
+                audio.updateExhaustSound(0, false, false, false);
+                updateMenuLockUI();
+                document.getElementById('modal-start').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                const isOn = audio.toggle();
+                document.getElementById('icon-sound-on').classList.toggle('hidden', !isOn);
+                document.getElementById('icon-sound-off').classList.toggle('hidden', isOn);
+            });
+        }
+
+        // Animasi progress bar loading layar pembuka ABISPEED v1
+        function runSplashLoading(onComplete) {
+            const splashEl = document.getElementById('splash-screen');
+            const barEl = document.getElementById('splash-progress-bar');
+            const textEl = document.getElementById('splash-progress-text');
+
+            if (!splashEl || !barEl || !textEl) {
+                if (typeof onComplete === 'function') onComplete();
+                return;
+            }
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress = Math.min(100, progress + Math.floor(Math.random() * 14) + 10);
+                barEl.style.width = `${progress}%`;
+                textEl.textContent = `${progress}%`;
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        splashEl.classList.add('opacity-0');
+                        setTimeout(() => {
+                            splashEl.classList.add('hidden');
+                            if (typeof onComplete === 'function') onComplete();
+                        }, 450);
+                    }, 220);
+                }
+            }, 90);
+        }
+
+        // Mulai inisialisasi setelah halaman dimuat penuh
+        window.onload = function () {
+            initThreeJS();
+            setupControls();
+            setupUIButtons();
+            animate();
+
+            document.getElementById('modal-start').classList.add('hidden');
+            runSplashLoading(() => {
+                document.getElementById('modal-welcome').classList.remove('hidden');
+            });
+        };
+    </script>
+</body>
+</html>
